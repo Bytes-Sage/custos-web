@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useBlock, useConnection, useReadContract, useTransactionReceipt } from "wagmi";
 import { custosVaultAbi } from "./abi";
-import { agentGet, type EscrowRow, type MandateStatus } from "./api";
+import { agentGet, type Activity, type EscrowRow, type MandateStatus, type SellerInfo } from "./api";
 import { VAULT } from "./chain";
 import { CHAIN_ID } from "./env";
 
@@ -51,3 +51,11 @@ function subscribe(cb: () => void) {
   };
 }
 export const useNow = () => useSyncExternalStore<number | null>(subscribe, () => now, () => null);
+
+/** The agent's audit log, newest first. */
+export const useActivity = () =>
+  useQuery({ queryKey: ["activity"], queryFn: () => agentGet<Activity[]>("/activity"), refetchInterval: 15_000 });
+
+/** Sellers as described by their agent cards, with live scores. */
+export const useSellers = () =>
+  useQuery({ queryKey: ["sellers"], queryFn: () => agentGet<SellerInfo[]>("/sellers"), refetchInterval: 30_000 });

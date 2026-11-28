@@ -3,4 +3,5 @@
 @import "../tokens/motion.css";
 @import "../styles/theme.css";
 @import "../styles/shell.css";
+@import "../styles/landing.css";
 @config "../tokens/tailwind.preset.js";

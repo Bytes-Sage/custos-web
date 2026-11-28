@@ -24,3 +24,20 @@ export async function agentGet<T>(path: string): Promise<T> {
   if (!res.ok) throw new Error(`Agent answered HTTP ${res.status} for ${path}`);
   return res.json() as Promise<T>;
 }
+
+export type ActivityKind =
+  | "task_started" | "task_finished" | "task_failed" | "thought" | "tool_call"
+  | "payment_required" | "mandate_verified" | "mandate_invalid"
+  | "blocked" | "blocked_onchain" | "paid" | "delivered" | "confirmed" | "rejected"
+  | "awaiting_delivery" | "refunded" | "released" | "injection_detected" | "error";
+
+export interface Activity {
+  id: number; ts: number; taskId: string | null; kind: ActivityKind; message: string;
+  seller?: `0x${string}` | null; amount?: string | null; escrowId?: string | null; txHash?: `0x${string}` | null;
+  data?: { error?: string; args?: unknown[]; reason?: string; excerpt?: string; explorer?: string; score?: number };
+}
+
+export interface SellerInfo {
+  name: string; baseUrl: string; wallet: `0x${string}`; agentId: number | null; score: number; reviews: number;
+  services: { endpoint: string; description: string; price: string }[];
+}
