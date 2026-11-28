@@ -26,4 +26,6 @@ export const wagmiConfig = createConfig({
 /** Addresses from the copied deployment files (scripts/sync-backend.mjs). */
 export const deployment = core;
 export const demoDeployment = demo;
-export const VAULT = getAddress(demo.vault);
+export const VAULT = getAddress(process.env.NEXT_PUBLIC_VAULT ?? demo.vault);
+/** ERC-8004 id of the demo agent. Both overrides are set by scripts/dev-fork.sh. */
+export const AGENT_ID = Number(process.env.NEXT_PUBLIC_AGENT_ID ?? demo.agentId);

@@ -112,7 +112,6 @@
   .main.with-tabs { padding-bottom: 76px; }
   .net-banner { margin: 8px 16px 0; }
   .content, .content.narrow { padding: 6px 16px 24px; gap: 14px; }
-  .web-only { display: none; }
   .content.narrow { padding: 18px 16px 36px; gap: 22px; }
   .settings-theme { padding: 0; border: 0; background: transparent; animation: fade .4s ease both; }
   .settings-theme h3 { margin: 0 0 10px; font-size: 13px; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
@@ -124,4 +123,11 @@
   .theme-name { font-size: 13px; }
   .theme-check { width: 16px; height: 16px; }
   .theme-check svg { width: 9px; height: 9px; }
+}
+
+/* Layout helpers, last so they beat component display rules. */
+.mob-only { display: none; }
+@media (max-width: 819px) {
+  .web-only.web-only { display: none; }
+  .mob-only.mob-only { display: block; }
 }

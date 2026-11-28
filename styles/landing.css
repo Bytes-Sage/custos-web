@@ -1,5 +1,4 @@
 /* Landing page. Sizes from screens/Landing-Obsidian and Landing-Mobile-Obsidian. */
-.mob-only { display: none; }
 .lp { min-height: 100vh; overflow-x: clip; }
 .lp-wrap { max-width: 1200px; margin: 0 auto; padding-left: 32px; padding-right: 32px; box-sizing: border-box; width: 100%; }
 
@@ -72,8 +71,6 @@
 .lp-footer div { display: flex; gap: 20px; }
 
 @media (max-width: 819px) {
-  .mob-only { display: block; }
-  .lp .web-only { display: none; }
   .lp-wrap { padding-left: 18px; padding-right: 18px; }
   .lp-nav { padding-top: 11px; padding-bottom: 11px; }
   .lp-brand { gap: 10px; font-size: 16px; }

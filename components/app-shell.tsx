@@ -5,9 +5,12 @@ import { Sidebar } from "./sidebar";
 import { TopBar } from "./topbar";
 import { NetworkBanner } from "./wallet";
 import { FULLSCREEN, MobileHeader, TabBar } from "./mobile";
+import { Toasts } from "./toast";
+import { useStreamSync } from "@/lib/stream";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
+  useStreamSync();
   return (
     <div className="shell">
       <Sidebar />
@@ -18,6 +21,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <TabBar />
+      <Toasts />
     </div>
   );
 }
