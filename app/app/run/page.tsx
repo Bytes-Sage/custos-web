@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Pending } from "@/components/pending";
+import { ClientOnly } from "@/components/client-only";
+import { RunScreen } from "@/components/run/run-screen";
 
 export const metadata: Metadata = { title: "Run Agent" };
 
 export default function Page() {
-  return <Pending screen="Run Agent" />;
+  return <ClientOnly><RunScreen /></ClientOnly>;
 }

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Pending } from "@/components/pending";
+import { ClientOnly } from "@/components/client-only";
+import { SellersScreen } from "@/components/sellers/sellers-screen";
 
 export const metadata: Metadata = { title: "Sellers" };
 
 export default function Page() {
-  return <Pending screen="Sellers" />;
+  return <ClientOnly><SellersScreen /></ClientOnly>;
 }

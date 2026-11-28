@@ -7,6 +7,8 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Activity } from "./api";
 import { AGENT_API } from "./env";
+import { fmtUSD8 } from "./format";
+import { toast } from "@/components/toast";
 
 interface StreamState { connected: boolean }
 const IDLE: StreamState = { connected: false };
@@ -38,6 +40,20 @@ function listen(onEvent: (a: Activity | null) => void) {
   };
 }
 
+// A refused payment arrives as `blocked`, `blocked_onchain`, or both: announce it once.
+let lastBlockToast = 0;
+
+function announce(a: Activity) {
+  const amount = a.amount ? `${fmtUSD8(BigInt(a.amount))} tUSD8` : "";
+  const which = a.escrowId ? ` · escrow #${a.escrowId}` : "";
+  if (a.kind === "confirmed" || a.kind === "released") toast("ok", "Payment released", `${amount}${which}`);
+  else if (a.kind === "refunded" || a.kind === "rejected") toast("refund", "Refunded to vault", `${amount}${which}`);
+  else if ((a.kind === "blocked" || a.kind === "blocked_onchain" || a.kind === "mandate_invalid") && a.ts - lastBlockToast > 15_000) {
+    lastBlockToast = a.ts;
+    toast("block", "Payment blocked", a.kind === "blocked" ? a.message : `${amount} did not move.`);
+  }
+}
+
 /** Mounted once in the app shell: keeps every cached query current as events arrive. */
 export function useStreamSync() {
   const client = useQueryClient();
@@ -45,6 +61,7 @@ export function useStreamSync() {
     const refresh = (key: string) => void client.invalidateQueries({ queryKey: [key] }, { cancelRefetch: false });
     if (!a) refresh("activity");
     else client.setQueryData<Activity[]>(["activity"], (old) => (old && !old.some((x) => x.id === a.id) ? [a, ...old] : old));
+    if (a) announce(a);
     ["escrows", "sellers", "readContracts", "readContract"].forEach(refresh);
   }), [client]);
 }

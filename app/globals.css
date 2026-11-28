@@ -5,4 +5,5 @@
 @import "../styles/shell.css";
 @import "../styles/landing.css";
 @import "../styles/vault.css";
+@import "../styles/screens.css";
 @config "../tokens/tailwind.preset.js";

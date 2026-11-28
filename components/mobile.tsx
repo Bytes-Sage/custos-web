@@ -12,8 +12,25 @@ import type { IconName } from "@/lib/icons.gen";
 /** Screens that have a back button and no tab bar in the design. */
 export const FULLSCREEN = ["/app/run", "/app/settings"];
 
+/** These screens draw their own mobile header, because it shows live numbers. */
+const OWN_HEADER = ["/app/run", "/app/activity", "/app/escrows", "/app/rules"];
+
+/** Title row with a subtitle and the menu, used by screens that draw their own header. */
+export function MobileTop({ title, sub }: { title: string; sub?: React.ReactNode }) {
+  return (
+    <header className="mobile-header">
+      <div>
+        {sub && <div style={{ fontSize: 12, color: "var(--muted)" }}>{sub}</div>}
+        <h1>{title}</h1>
+      </div>
+      <MoreMenu />
+    </header>
+  );
+}
+
 export function MobileHeader() {
   const path = usePathname();
+  if (OWN_HEADER.includes(path)) return null;
   const title = PAGES[path]?.mobile;
   if (FULLSCREEN.includes(path)) {
     return (
@@ -48,7 +65,7 @@ const MORE: [href: string, label: string, sub: string, icon: IconName | "info"][
   ["/", "About Custos", "How escrow and reputation work", "info"],
 ];
 
-function MoreMenu() {
+export function MoreMenu() {
   const [open, setOpen] = useState(false);
   return (
     <>

@@ -34,7 +34,7 @@ export type ActivityKind =
 export interface Activity {
   id: number; ts: number; taskId: string | null; kind: ActivityKind; message: string;
   seller?: `0x${string}` | null; amount?: string | null; escrowId?: string | null; txHash?: `0x${string}` | null;
-  data?: { error?: string; args?: unknown[]; reason?: string; excerpt?: string; explorer?: string; score?: number };
+  data?: { error?: string; args?: unknown[]; reason?: string; excerpt?: string; explorer?: string; score?: number; name?: string; input?: unknown };
 }
 
 export interface SellerInfo {

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { SettingsScreen } from "./settings-screen";
+import { ClientOnly } from "@/components/client-only";
+import { SettingsScreen } from "@/components/settings/settings-screen";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default function Page() {
-  return <SettingsScreen />;
+  return <ClientOnly><SettingsScreen /></ClientOnly>;
 }
