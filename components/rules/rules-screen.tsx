@@ -27,7 +27,10 @@ const PRESETS: [big: string, small: string, days: number][] = [["24 h", "Short t
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const plusDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-const fmtDate = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+/** Expiry dates are always shown in UTC, so the panel, summary and chain agree. */
+const fmtDate = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+/** Calendar days picked in the UI are local dates. */
+const fmtDay = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 function Stepper({ step, done, go }: { step: number; done: boolean; go: (i: number) => void }) {
   return (
@@ -81,7 +84,7 @@ function Calendar({ today, chosen, month, setMonth, pick }: { today: Date; chose
           const selected = d.getTime() === chosen.getTime();
           return (
             <button key={i} type="button" className={`mono${selected ? " selected" : ""}${d.getTime() === today.getTime() ? " today" : ""}`} disabled={d < min || d > max}
-              aria-label={fmtDate(d)} aria-pressed={selected} onClick={() => pick(d)}>{i + 1}</button>
+              aria-label={fmtDay(d)} aria-pressed={selected} onClick={() => pick(d)}>{i + 1}</button>
           );
         })}
       </div>
@@ -116,7 +119,8 @@ function Wizard({ v, now }: { v: Vault; now: number }) {
   const [saved, setSaved] = useState<{ hash: Hex; nonce: string }>();
 
   const chosen = custom ? new Date(custom) : plusDays(today, PRESETS[preset][2]);
-  const expiry = Math.floor(chosen.getTime() / 1000) + 86_399;
+  // End of the chosen calendar day in UTC (23:59:59 UTC).
+  const expiry = Math.floor(Date.UTC(chosen.getFullYear(), chosen.getMonth(), chosen.getDate()) / 1000) + 86_399;
   const nonce = v.nonce + BigInt(1);
   const sellerList = mode === "list" ? sortAddresses(picked) : [];
   const file: MandateFile = { chainId: String(CHAIN_ID), vault: VAULT, agent: v.agent, token: v.token, maxPerPayment: String(pp), maxPerDay: String(daily), expiry, minSellerScore: minScore, sellers: sellerList, nonce: String(nonce) };
@@ -275,7 +279,7 @@ function Wizard({ v, now }: { v: Vault; now: number }) {
               <div className="date-box">
                 <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 10px 10px 16px" }}>
                   <Icon name="calendar" stroke={1.7} />
-                  <span style={{ flex: 1, fontSize: 13.5 }}>Expires on <b>{fmtDate(chosen)}</b></span>
+                  <span style={{ flex: 1, fontSize: 13.5 }}>Expires on <b>{fmtDay(chosen)}</b></span>
                   <button type="button" className="cal-toggle" aria-expanded={calOpen} onClick={() => setCalOpen(!calOpen)}>{calOpen ? "Close" : "Pick a date"}</button>
                 </div>
                 {calOpen && <Calendar today={today} chosen={chosen} month={month} setMonth={setMonth} pick={(d) => { change(setCustom)(d.getTime()); setCalOpen(false); }} />}
@@ -351,10 +355,10 @@ function Wizard({ v, now }: { v: Vault; now: number }) {
       <aside className="can-do web-only">
         <b>What your agent can do</b>
         <ul className="yes">
-          <li>Pay up to <b className="mono">{fmtUSD8(pp)}</b> at a time</li>
-          <li>Spend up to <b className="mono">{fmtUSD8(daily)}</b> per day</li>
-          <li>{mode === "score" ? `Pay any seller with score ≥ ${minScore}` : `Pay only ${picked.length ? picked.map(nameOf).join(", ") : "no sellers yet"}, and only while their score is ≥ ${minScore}`}</li>
-          <li>Until {fmtDate(chosen)}</li>
+          <li>Pay up to <b className="mono">{fmtUSD8(BigInt(shown.maxPerPayment))}</b> at a time</li>
+          <li>Spend up to <b className="mono">{fmtUSD8(BigInt(shown.maxPerDay))}</b> per day</li>
+          <li>{shown.sellers.length === 0 ? (mode === "list" && !signed ? "Pay no sellers yet" : `Pay any seller with score ≥ ${shown.minSellerScore}`) : `Pay only ${shown.sellers.map(nameOf).join(", ")}, and only while their score is ≥ ${shown.minSellerScore}`}</li>
+          <li>Until {fmtDate(new Date(shown.expiry * 1000))} (UTC)</li>
         </ul>
         <hr />
         <b>What it can never do</b>

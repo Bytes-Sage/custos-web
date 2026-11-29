@@ -53,14 +53,15 @@ const Snow = () => <path d="M32 21v22M22.5 26.5l19 11M41.5 26.5l-19 11" />;
 export function FreezeCard({ frozen }: { frozen: boolean }) {
   const { wallet, actions, hold, ready, blocker, busy, connectNow } = useFreeze();
   const viewer = wallet.connected && !wallet.isOwner;
-  const text = busy ?? blocker ?? (hold.progress > 0 ? "Keep holding… then confirm in your wallet" : "Press and hold to stop all agent payments. Your wallet signs freeze().");
+  const text = busy ?? blocker ?? (hold.progress > 0 ? "Keep holding… then confirm in your wallet" : "Press and hold to stop all agent payments. Your wallet will ask you to confirm.");
   return (
     <section className={`freeze-card${frozen ? " frozen" : ""}`}>
       {frozen ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, fontWeight: 600, color: "var(--frozen)" }}><Icon name="freeze" stroke={1.8} />Vault frozen</div>
           <div style={{ fontSize: 12, color: "var(--muted)", lineHeight: 1.5 }}>The agent cannot pay anyone. Escrows already open still settle or refund.</div>
-          <button type="button" className="unfreeze" disabled={!ready} onClick={actions.unfreeze}>{busy ?? "Unfreeze · signs unfreeze()"}</button>
+          <button type="button" className="unfreeze" disabled={!ready} onClick={actions.unfreeze} title="Calls unfreeze() on the vault contract">{busy ?? "Unfreeze vault"}</button>
+          {!busy && <div style={{ fontSize: 11.5, color: "var(--faint)" }}>Your wallet will ask you to confirm.</div>}
           {blocker && <div style={{ fontSize: 12, color: "var(--muted)" }}>{wallet.connected ? blocker : "Connect the owner wallet to unfreeze."} {!wallet.connected && <button type="button" className="link" onClick={connectNow}>Connect</button>}</div>}
         </div>
       ) : viewer ? (

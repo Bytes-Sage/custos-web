@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useConnect, useConnectors, useSwitchChain } from "wagmi";
 import { Icon } from "./icon";
 import { useWallet } from "@/lib/hooks";
@@ -7,14 +7,19 @@ import { CHAIN_ID } from "@/lib/env";
 import { NETWORK_LABEL } from "@/lib/chain";
 import { shortAddr } from "@/lib/ui";
 
+const noop = () => () => {};
+/** False during server render and hydration, true afterwards. Keeps the first client render identical to the server's. */
+const useHydrated = () => useSyncExternalStore(noop, () => true, () => false);
+
 export function WalletChip() {
+  const hydrated = useHydrated();
   const { address, connected, connecting, isOwner } = useWallet();
   const connectors = useConnectors();
   const connect = useConnect();
   const [copied, setCopied] = useState(false);
 
   if (!connected || !address) {
-    const busy = connect.isPending || connecting;
+    const busy = hydrated && (connect.isPending || connecting);
     return (
       <button type="button" className="connect" disabled={busy} onClick={() => connect.mutate({ connector: connectors[0], chainId: CHAIN_ID })}
         title={connect.error?.message.split("\n")[0]}>

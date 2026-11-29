@@ -7,7 +7,8 @@ import { ThemeCards } from "@/components/theme-switcher";
 import { WalletChip } from "@/components/wallet";
 import { AGENT_ID, VAULT, chain, deployment } from "@/lib/chain";
 import { CHAIN_ID, EXPLORER, RPC_URL } from "@/lib/env";
-import { fmtUSD8 } from "@/lib/format";
+import { formatUnits } from "viem";
+import { USD8_DECIMALS, fmtUSD8, parseUSD8 } from "@/lib/format";
 import { useWallet } from "@/lib/hooks";
 import { shortAddr } from "@/lib/ui";
 import { useVaultActions, useVaultState } from "@/lib/vault";
@@ -69,6 +70,9 @@ function Wallets({ agent }: { agent?: string }) {
   );
 }
 
+/** Full-precision tUSD8 amount (6 decimals), trailing zeros trimmed to 2 places minimum. */
+const fmtExact = (v: bigint) => { const [w, f = ""] = formatUnits(v, USD8_DECIMALS).split("."); return `${w}.${f.padEnd(2, "0")}`; };
+
 /** Withdraw and revoke. Each needs a second click before the wallet is asked to sign. */
 function Danger() {
   const { vault } = useVaultState();
@@ -78,10 +82,23 @@ function Danger() {
   const allowed = wallet.isOwner && !wallet.wrongNetwork && !actions.pending;
   const busy = actions.pending === "wallet" ? "Confirm in your wallet…" : actions.pending === "chain" ? "Waiting for the network…" : null;
   const balance = vault?.balance;
+  const [amountText, setAmountText] = useState("");
+
+  /** The typed amount in base units, or an error message. Max 6 decimals, more than 0, not over the balance. */
+  const parsed: { amount?: bigint; error?: string } = (() => {
+    const t = amountText.trim();
+    if (!t) return {};
+    if (!/^\d*\.?\d{0,6}$/.test(t) || t === ".") return { error: "Use a number with up to 6 decimals." };
+    const a = parseUSD8(t);
+    if (a <= BigInt(0)) return { error: "Enter more than 0." };
+    if (balance !== undefined && a > balance) return { error: `The vault only has ${fmtUSD8(balance)} tUSD8.` };
+    return { amount: a };
+  })();
+  const setAmount = (t: string) => { setAmountText(t); if (armed === "withdraw") setArmed(undefined); };
 
   const click = async (which: "withdraw" | "revoke") => {
     if (armed !== which) return setArmed(which);
-    if (which === "withdraw" && balance) await actions.withdraw(balance);
+    if (which === "withdraw" && parsed.amount) { await actions.withdraw(parsed.amount); setAmountText(""); }
     if (which === "revoke") await actions.revoke();
     setArmed(undefined);
   };
@@ -101,10 +118,17 @@ function Danger() {
       <div className="danger-row">
         <div style={{ flex: 1, minWidth: 220 }}>
           <div style={{ fontSize: 13.5, fontWeight: 500 }}>Withdraw funds</div>
-          <div className="danger-text">Move the balance ({balance === undefined ? "—" : fmtUSD8(balance)} tUSD8) back to your owner wallet with withdraw(amount). Open escrows still settle.</div>
+          <div className="danger-text">Move tUSD8 from the vault back to your owner wallet. The vault holds {balance === undefined ? "—" : fmtUSD8(balance)} tUSD8. Open escrows still settle.</div>
+          {parsed.error && <div className="danger-text" role="alert" style={{ color: "var(--blocked-hi)" }}>{parsed.error}</div>}
         </div>
-        <button type="button" className="danger-btn" disabled={!allowed || !balance} title={note ?? undefined} onClick={() => void click("withdraw")}>
-          {armed === "withdraw" ? busy ?? "Confirm · signs withdraw(amount)" : "Withdraw"}
+        <div className="withdraw-amount">
+          <input type="text" inputMode="decimal" placeholder="0.00" aria-label="Amount to withdraw in tUSD8" value={amountText}
+            disabled={!allowed || !balance} onChange={(e) => setAmount(e.target.value)} aria-invalid={!!parsed.error} />
+          <span className="unit">tUSD8</span>
+          <button type="button" className="max" disabled={!allowed || !balance} onClick={() => balance && setAmount(fmtExact(balance))}>Max</button>
+        </div>
+        <button type="button" className="danger-btn" disabled={!allowed || !parsed.amount} title={note ?? "Calls withdraw(amount) on the vault contract"} onClick={() => void click("withdraw")}>
+          {armed === "withdraw" && parsed.amount ? busy ?? `Confirm withdraw ${fmtExact(parsed.amount)}` : "Withdraw"}
         </button>
       </div>
       <div className="danger-row">
@@ -112,8 +136,8 @@ function Danger() {
           <div style={{ fontSize: 13.5, fontWeight: 500 }}>Revoke rules</div>
           <div className="danger-text">Removes the mandate with revokeMandate(), so the agent can’t pay anyone until you save new rules. (Swapping the agent is a separate action: setAgent.)</div>
         </div>
-        <button type="button" className={`danger-btn red${armed === "revoke" ? " armed" : ""}`} disabled={!allowed || !vault?.hasRules} title={note ?? undefined} onClick={() => void click("revoke")}>
-          {armed === "revoke" ? busy ?? "Click again · signs revokeMandate()" : vault && !vault.hasRules ? "Rules revoked" : "Revoke rules"}
+        <button type="button" className={`danger-btn red${armed === "revoke" ? " armed" : ""}`} disabled={!allowed || !vault?.hasRules} title={note ?? "Calls revokeMandate() on the vault contract"} onClick={() => void click("revoke")}>
+          {armed === "revoke" ? busy ?? "Click again to revoke" : vault && !vault.hasRules ? "Rules revoked" : "Revoke rules"}
         </button>
       </div>
       {note && <div style={{ padding: "0 22px 18px", fontSize: 12.5, color: "var(--text-2)" }}>{note}</div>}
