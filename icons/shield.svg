@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="196" viewBox="0 0 176 196" fill="none">
+  <!-- Vault status shield. Colour = accent (active), #7DD3FC (frozen), #EF4444 (blocked pulse). -->
+  <path d="M88 14 L152 40 V96 C152 142 124 168 88 182 C52 168 24 142 24 96 V40 Z" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M88 34 L136 54 V96 C136 130 115 150 88 161 C61 150 40 130 40 96 V54 Z" stroke="currentColor" stroke-opacity=".18"/>
+  <circle cx="88" cy="90" r="11" fill="currentColor"/>
+  <path d="M88 99 V118" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+</svg>

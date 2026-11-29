@@ -1,0 +1,83 @@
+/* Colours the screens use that tokens.css does not name. Values come from comparing the
+   Obsidian, Ivory and Lattice screen files. Also the keyframes missing from motion.css. */
+:root,
+[data-theme="obsidian"] {
+  --pill-bg: #10131A;
+  --line-bright: #2A3040;
+  --row-line: #161A23;
+  --hover-line: #2E3546;
+  --tab-on: #1C2230;
+  --panel-a: #121620;
+  --panel-b: #0E1118;
+  --veil: #ffffff0d;
+  --logo-a: #1A2230;
+  --logo-b: #0E1219;
+  --logo-line: #2A3242;
+  --ok: var(--st-confirmed);
+  --escrow: var(--st-escrow);
+  --refund: var(--st-refunded);
+  --blocked: var(--st-blocked);
+  --blocked-hi: #F87171;
+  --blocked-note: #F3A5A5;
+  --frozen: var(--st-frozen);
+}
+[data-theme="ivory"] {
+  --pill-bg: #FFFFFF;
+  --line-bright: #D6D3CA;
+  --row-line: #EEECE6;
+  --hover-line: #CFCBC1;
+  --tab-on: #E9E7E0;
+  --panel-a: #FFFFFF;
+  --panel-b: #FAF9F6;
+  --veil: #0000000f;
+  --logo-a: #1A2230;
+  --logo-b: #0E1219;
+  --logo-line: #2A3242;
+  --ok: var(--st-confirmed-ink);
+  --escrow: var(--st-escrow-ink);
+  --refund: var(--st-refunded-ink);
+  --blocked: var(--st-blocked-ink);
+  --blocked-hi: #DC2626;
+  --blocked-note: #B91C1C;
+  --frozen: var(--st-frozen-ink);
+}
+[data-theme="lattice"] {
+  --pill-bg: #0A1620;
+  --line-bright: #244058;
+  --row-line: #0F1F2C;
+  --hover-line: #2A4A63;
+  --tab-on: #14293A;
+  --panel-a: #0E1C28;
+  --panel-b: #0A1620;
+  --veil: #ffffff0d;
+  --logo-a: #12283A;
+  --logo-b: #081520;
+  --logo-line: #244058;
+  --ok: var(--st-confirmed);
+  --escrow: var(--st-escrow);
+  --refund: var(--st-refunded);
+  --blocked: var(--st-blocked);
+  --blocked-hi: #F87171;
+  --blocked-note: #F3A5A5;
+  --frozen: var(--st-frozen);
+}
+
+/* next/font gives Geist a generated family name, so point the design's font tokens at it. */
+:root:root {
+  --font-ui: var(--font-geist-sans), "Inter", system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), "JetBrains Mono", ui-monospace, monospace;
+}
+
+@keyframes arc    { from { stroke-dashoffset: 251.3; } }
+@keyframes ring   { from { stroke-dashoffset: 100.5; } }
+@keyframes float  { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes dash   { to { stroke-dashoffset: -40; } }
+@keyframes flow   { from { background-position: 0 0; } to { background-position: 40px 0; } }
+@keyframes spinr  { to { transform: rotate(-360deg); } }
+@keyframes toast  { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes open   { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* tokens.css hides every scrollbar. Long tables, drawers and sheets keep theirs. */
+.scroll-keep, .scroll-keep * { scrollbar-width: thin; }
+.scroll-keep::-webkit-scrollbar, .scroll-keep *::-webkit-scrollbar { display: block; width: 8px; height: 8px; }
+.scroll-keep::-webkit-scrollbar-thumb { background: var(--line-bright); border-radius: 999px; }

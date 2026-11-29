@@ -1,0 +1,106 @@
+/* Custos design tokens
+   Set data-theme on <html>: "obsidian" (default), "ivory" or "lattice".
+   Rule: no purple, violet, lavender, magenta or indigo anywhere. */
+
+:root,
+[data-theme="obsidian"] {
+  --bg:            #0B0D12;  /* page */
+  --surface:       #11141C;  /* cards */
+  --surface-2:     #141821;  /* active nav, buttons */
+  --surface-sunk:  #0D1017;  /* inputs, inner chips */
+  --surface-hover: #181D27;
+  --border:        #1F2532;
+  --border-strong: #232836;
+  --divider:       #1A1F2A;
+  --text:          #E6E8EE;
+  --text-2:        #B4B9C6;
+  --muted:         #8A90A0;
+  --faint:         #5F6676;
+  --accent:        #34D399;  /* emerald */
+  --accent-hi:     #6EE7B7;
+  --accent-deep:   #059669;
+  --on-accent:     #05261A;  /* text on accent buttons */
+  --highlight:     #34D399;
+  --topbar:        rgba(11, 13, 18, 0.70);
+}
+
+[data-theme="ivory"] {
+  --bg:            #F7F6F2;
+  --surface:       #FFFFFF;
+  --surface-2:     #EFEEE8;
+  --surface-sunk:  #F4F3EE;
+  --surface-hover: #F2F1EC;
+  --border:        #E4E2DB;
+  --border-strong: #E4E2DB;
+  --divider:       #E4E2DB;
+  --text:          #14161A;
+  --text-2:        #3F434C;
+  --muted:         #6B6F78;
+  --faint:         #74787F;
+  --accent:        #0F766E;  /* deep teal */
+  --accent-hi:     #14B8A6;
+  --accent-deep:   #0B544E;
+  --on-accent:     #FFFFFF;
+  --highlight:     #0F766E;
+  --topbar:        rgba(247, 246, 242, 0.78);
+}
+
+[data-theme="lattice"] {
+  --bg:            #07111A;
+  --surface:       #0C1923;
+  --surface-2:     #0E1C28;
+  --surface-sunk:  #091520;
+  --surface-hover: #112333;
+  --border:        #1C3142;
+  --border-strong: #1C3142;
+  --divider:       #16283A;
+  --text:          #E6F1F7;
+  --text-2:        #B3C6D3;
+  --muted:         #7E95A6;
+  --faint:         #5C7487;
+  --accent:        #22D3EE;  /* cyan */
+  --accent-hi:     #67E8F9;
+  --accent-deep:   #0891B2;
+  --on-accent:     #04232B;
+  --highlight:     #F5B544;  /* amber highlight */
+  --topbar:        rgba(7, 17, 26, 0.72);
+}
+
+/* Status colours: same in every theme on dark.
+   On Ivory, use the -ink versions for text so contrast passes. */
+:root {
+  --st-confirmed: #22C55E;  --st-confirmed-ink: #15803D;  /* paid / released */
+  --st-escrow:    #3B82F6;  --st-escrow-ink:    #2563EB;  /* held, waiting */
+  --st-refunded:  #F59E0B;  --st-refunded-ink:  #B45309;  /* no delivery */
+  --st-blocked:   #EF4444;  --st-blocked-ink:   #DC2626;  /* contract refused */
+  --st-frozen:    #7DD3FC;  --st-frozen-ink:    #0284C7;  /* owner froze vault */
+
+  /* Score ring bands */
+  --score-good: var(--st-confirmed); /* >= 70 */
+  --score-mid:  var(--st-refunded);  /* 40-69 */
+  --score-bad:  var(--st-blocked);   /* < 40, cut off */
+
+  /* Type */
+  --font-ui:   "Geist", "Inter", system-ui, sans-serif;
+  --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+
+  /* Shape */
+  --r-chip: 999px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-card: 16px;
+  --r-panel: 20px;
+  --r-sheet: 26px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --dur-fast: 200ms;
+  --dur: 450ms;
+  --dur-ring: 1300ms;
+}
+
+/* Chip tints: status colour at ~12% alpha, e.g. background: color-mix(in srgb, var(--st-escrow) 12%, transparent); */
+
+/* Hide scrollbars (content still scrolls). In the real app keep them on long tables and scrolling drawers. */
+html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
