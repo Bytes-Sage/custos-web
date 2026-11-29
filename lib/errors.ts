@@ -56,3 +56,19 @@ export function explainRevertData(data: Hex): ExplainedError | undefined {
   }
   return undefined;
 }
+
+/** Errors from the wallet or node while *sending* (not a contract refusal), e.g. a stuck nonce. */
+const SEND_ERROR = /nonce|already (imported|known)|underpriced|insufficient funds|replacement transaction|intrinsic gas|gas required exceeds|-3200[0-3]/i;
+
+/**
+ * A plain-English message when the wallet could not send the transaction at all.
+ * Returns undefined when the contract really refused (use explainError for that).
+ */
+export function explainSendError(err: unknown): string | undefined {
+  if (!(err instanceof BaseError)) return undefined;
+  if (explainError(err)) return undefined;
+  const text = [err.details, err.shortMessage, err.message].filter(Boolean).join(" ");
+  if (!SEND_ERROR.test(text)) return undefined;
+  const detail = err.details?.split("\n")[0];
+  return `Your wallet couldn’t send this transaction${detail ? ` (${detail})` : ""}. Nothing changed. If it keeps happening, reset your wallet’s transaction history for this network and try again.`;
+}

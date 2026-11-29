@@ -6,8 +6,11 @@ import { custosVaultAbi } from "./abi";
 import type { Address, Hex } from "viem";
 import { VAULT } from "./chain";
 import { CHAIN_ID } from "./env";
-import { explainError } from "./errors";
+import { explainError, explainSendError } from "./errors";
 import { toast } from "@/components/toast";
+
+/** Plain-English names for toasts. */
+const LABEL: Record<OwnerCall["functionName"], string> = { freeze: "Freeze", unfreeze: "Unfreeze", withdraw: "Withdraw", revokeMandate: "Revoke rules", setMandate: "Save rules" };
 
 const vault = { address: VAULT, abi: custosVaultAbi, chainId: CHAIN_ID } as const;
 const ZERO = `0x${"0".repeat(64)}`;
@@ -73,8 +76,8 @@ export function useVaultActions() {
       const message = (e as Error).message;
       const reason = /user rejected|denied/i.test(message)
         ? "You cancelled in your wallet. Nothing changed."
-        : explainError(e)?.message ?? message.split("\n")[0];
-      toast("block", `${call.functionName}() didn’t go through`, reason);
+        : explainError(e)?.message ?? explainSendError(e) ?? message.split("\n")[0];
+      toast("block", `${LABEL[call.functionName]} didn’t go through`, reason);
     } finally {
       setPending(null);
     }
