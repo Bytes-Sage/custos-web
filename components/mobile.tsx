@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "./icon";
 import { Logo } from "./logo";
+import { useVaultState } from "@/lib/vault";
 import { NETWORK_LABEL } from "@/lib/chain";
 import { CHAIN_ID } from "@/lib/env";
 import { PAGES } from "@/lib/pages";
@@ -29,6 +30,7 @@ export function MobileTop({ title, sub }: { title: string; sub?: React.ReactNode
 }
 
 export function MobileHeader() {
+  const frozenNow = useVaultState().vault?.frozen ?? false;
   const path = usePathname();
   if (OWN_HEADER.includes(path)) return null;
   const title = PAGES[path]?.mobile;
@@ -44,7 +46,7 @@ export function MobileHeader() {
     <header className="mobile-header">
       {path === "/app" ? (
         <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <Logo size={30} />
+          <Logo size={30} frozen={frozenNow} />
           <span style={{ lineHeight: 1.15 }}>
             <span style={{ display: "block", fontSize: 16, fontWeight: 600, letterSpacing: "-0.02em" }}>Custos</span>
             <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11, color: "var(--muted)" }}>

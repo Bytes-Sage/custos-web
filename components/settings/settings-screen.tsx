@@ -4,6 +4,7 @@ import { useBlockNumber } from "wagmi";
 import { CopyChip } from "@/components/copy-button";
 import { Icon } from "@/components/icon";
 import { ThemeCards } from "@/components/theme-switcher";
+import { MobileLink } from "@/components/settings/mobile-link";
 import { WalletChip } from "@/components/wallet";
 import { AGENT_ID, VAULT, chain, deployment } from "@/lib/chain";
 import { CHAIN_ID, EXPLORER, RPC_URL } from "@/lib/env";
@@ -151,7 +152,7 @@ export function SettingsScreen() {
     <div className="content narrow">
       <div className="web-only" style={{ animation: "fade .5s ease both" }}>
         <h2 style={{ margin: 0, fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em" }}>Settings</h2>
-        <p style={{ margin: "6px 0 0", fontSize: 14, color: "var(--muted)" }}>Appearance, network, wallets and contracts.</p>
+        <p style={{ margin: "6px 0 0", fontSize: 14, color: "var(--muted)" }}>Appearance, network, wallets, phone and contracts.</p>
       </div>
       <section className="card settings-theme">
         <h3>Theme</h3>
@@ -162,6 +163,7 @@ export function SettingsScreen() {
         <Network />
         <Wallets agent={vault?.agent} />
       </div>
+      <MobileLink />
       <section className="set-section flush">
         <div className="set-head" style={{ padding: "20px 22px 8px", display: "block" }}>
           <h3>Contracts</h3>

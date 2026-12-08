@@ -1,3 +1,4 @@
+import { fmtUSD8 } from "@/lib/format";
 // Small pieces shared by the dashboard screens.
 import type { CSSProperties, ReactNode } from "react";
 import type { PaymentGroup } from "@/lib/payments";
@@ -64,4 +65,10 @@ export function SkeletonRows({ rows = 3 }: { rows?: number }): ReactNode {
       ))}
     </div>
   );
+}
+
+/** A tUSD8 amount with dim decimals: `12` bright, `.50` faint. */
+export function Amt({ v }: { v: bigint }) {
+  const [whole, cents] = fmtUSD8(v).split(".");
+  return <>{whole}<span className="dec">.{cents}</span></>;
 }

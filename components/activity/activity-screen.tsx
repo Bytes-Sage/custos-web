@@ -4,7 +4,7 @@ import { Icon } from "@/components/icon";
 import { MobileTop } from "@/components/mobile";
 import { listState } from "@/components/page-state";
 import { Sheet } from "@/components/sheet";
-import { Avatar, GROUP_COLOR, StatusChip, tint } from "@/components/ui";
+import { Avatar, GROUP_COLOR, StatusChip, tint, Amt } from "@/components/ui";
 import { fmtUSD8 } from "@/lib/format";
 import { useNow, usePayments } from "@/lib/hooks";
 import { isSameDay, timeLabel, type Payment, type PaymentGroup } from "@/lib/payments";
@@ -45,7 +45,7 @@ function Drawer({ p, now, close }: { p: Payment; now: number; close: () => void 
           </button>
         </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 12 }}>
-          <span className="mono" style={{ fontSize: 34, fontWeight: 600, letterSpacing: "-0.03em", color: amountColor(p) }}>{fmtUSD8(p.amount)}</span>
+          <span className="mono" style={{ fontSize: 34, fontWeight: 600, letterSpacing: "-0.03em", color: amountColor(p) }}><Amt v={p.amount} /></span>
           <span style={{ fontSize: 13, color: "var(--muted)" }}>tUSD8</span>
         </div>
         <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 4 }}>to <span style={{ color: "var(--text)" }}>{p.name}</span> · {toWhen(p, now)}</div>
@@ -147,21 +147,24 @@ export function ActivityScreen() {
         <div className="web-only">
           <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" }}>
             <section className="panel" style={{ flex: "999 1 560px" }}>
-              <div className="cols act-cols"><span>Time</span><span>Seller · reason</span><span style={{ textAlign: "right" }}>Amount</span><span>Status</span></div>
+              <div className="cols act-cols"><span style={{ paddingLeft: 2 }}>Time</span><span>Seller · reason</span><span style={{ textAlign: "right" }}>Amount</span><span>Status</span></div>
               {state ?? (rows.length === 0 ? noMatch : (
                 <div className="scroll-keep">
                   {now && rows.map((p, i) => (
                     <button key={p.key} type="button" aria-pressed={open?.key === p.key} onClick={() => setOpenKey(p.key)}
-                      className={`select-row act-cols${p.group === "blocked" ? " blocked" : ""}`} style={{ animationDelay: `${Math.min(i, 12) * 45}ms` }}>
-                      <span className="mono" style={{ fontSize: 11.5, color: "var(--faint)" }}>{timeLabel(p.ts, now)}</span>
+                      className={`select-row act-cols ${p.group}`} style={{ animationDelay: `${Math.min(i, 12) * 45}ms` }}>
+                      <span className="rail" style={tint(p.group)}>
+                        <span className="mono">{timeLabel(p.ts, now)}</span>
+                        <i className="rail-dot" aria-hidden="true" />
+                      </span>
                       <span style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
                         <span className="avatar mini" style={tint(p.group)}>{p.initial}<span className="avatar-dot" /></span>
                         <span style={{ minWidth: 0 }}>
                           <span style={{ display: "block", fontSize: 13.5, fontWeight: 500 }}>{p.name}</span>
-                          <span className="feed-note">{p.note}</span>
+                          <span className="feed-note">{railNote(p)}</span>
                         </span>
                       </span>
-                      <span className="mono feed-amount">{fmtUSD8(p.amount)} <span style={{ fontSize: 11, color: "var(--faint)" }}>tUSD8</span></span>
+                      <span className="mono feed-amount"><Amt v={p.amount} /> <span style={{ fontSize: 11, color: "var(--faint)" }}>tUSD8</span></span>
                       <span style={{ justifySelf: "start" }}><StatusChip group={p.group} label={p.label} /></span>
                     </button>
                   ))}
@@ -183,8 +186,8 @@ export function ActivityScreen() {
                   <Avatar initial={p.initial} group={p.group} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: "block", fontSize: 14, fontWeight: 500 }}>{p.name}</span>
-                    <span className="feed-note" style={{ marginTop: 2 }}>{p.note}</span>
-                    <span className="mono" style={{ display: "block", fontSize: 11.5, marginTop: 4, color: amountColor(p) }}>{fmtUSD8(p.amount)} tUSD8 · {timeLabel(p.ts, now)}</span>
+                    <span className="feed-note" style={{ marginTop: 2, color: p.group === "refunded" ? "var(--refund)" : undefined }}>{railNote(p)}</span>
+                    <span className="mono" style={{ display: "block", fontSize: 11.5, marginTop: 4, color: amountColor(p) }}><Amt v={p.amount} /> tUSD8 · {timeLabel(p.ts, now)}</span>
                   </span>
                   <StatusChip group={p.group} label={p.label} />
                 </button>
@@ -201,7 +204,7 @@ export function ActivityScreen() {
             <span className="mono" style={{ fontSize: 12, color: "var(--muted)" }}>{sheet.escrowId ? `Escrow #${sheet.escrowId}` : "No escrow"}</span>
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 12 }}>
-            <span className="mono" style={{ fontSize: 34, fontWeight: 600, letterSpacing: "-0.03em", color: amountColor(sheet) }}>{fmtUSD8(sheet.amount)}</span>
+            <span className="mono" style={{ fontSize: 34, fontWeight: 600, letterSpacing: "-0.03em", color: amountColor(sheet) }}><Amt v={sheet.amount} /></span>
             <span style={{ fontSize: 13, color: "var(--muted)" }}>tUSD8</span>
           </div>
           <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 3 }}>to <span style={{ color: "var(--text)" }}>{sheet.name}</span> · {toWhen(sheet, now)}</div>
@@ -217,4 +220,11 @@ export function ActivityScreen() {
       )}
     </>
   );
+}
+
+/** Row sub-line: who says so. Blocked attempts come from the agent; refunds are automatic. */
+function railNote(p: { group: string; note: string }) {
+  if (p.group === "blocked") return `Reported by agent · ${p.note}`;
+  if (p.group === "refunded") return `Auto-refund · ${p.note}`;
+  return p.note;
 }

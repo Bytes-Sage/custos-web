@@ -21,20 +21,10 @@
 .side-label.gap { padding-top: 18px; }
 .nav { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; color: var(--muted); font-size: 13.5px; font-weight: 500; transition: background .2s, color .2s; }
 .nav:hover { background: var(--surface-2); color: var(--text); }
-.nav[aria-current="page"] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
-.nav[aria-current="page"] svg { color: var(--accent); }
 .nav-dot { margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
 .nav-badge { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--escrow); background: color-mix(in srgb, var(--escrow) 10%, transparent); padding: 1px 7px; border-radius: 6px; }
 .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
-.mandate-card { border: 1px solid var(--border); border-radius: 14px; padding: 14px; background: linear-gradient(180deg, var(--panel-a), var(--panel-b)); }
-.mandate-title { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
-.mandate-title svg { color: var(--accent); }
-.mandate-text { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
-.mandate-track { height: 4px; border-radius: 999px; background: var(--border); margin-top: 10px; overflow: hidden; }
-.mandate-fill { height: 100%; background: var(--accent); border-radius: 999px; animation: grow 1.4s var(--ease-out) both; }
 .owner-card { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; }
-.owner-avatar { width: 30px; height: 30px; border-radius: 9px; background: conic-gradient(from 210deg, var(--accent), #0EA5E9, var(--accent)); display: flex; align-items: center; justify-content: center; }
-.owner-avatar span { width: 24px; height: 24px; border-radius: 7px; background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--accent) 33%, transparent), var(--bg) 70%); }
 
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 32px; border-bottom: 1px solid var(--divider); background: var(--topbar); backdrop-filter: blur(14px); }
@@ -130,4 +120,25 @@
 @media (max-width: 819px) {
   .web-only.web-only { display: none; }
   .mob-only.mob-only { display: block; }
+}
+
+/* Sidebar cards and nav (phase 4) */
+.nav svg { opacity: .85; }
+.nav[aria-current="page"] { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
+.nav[aria-current="page"] svg { color: var(--accent); opacity: 1; }
+.nav-latch { display: flex; width: 20px; height: 20px; align-items: center; justify-content: center; }
+.mandate-card { border: 1px solid var(--border); border-radius: 14px; padding: 12px 12px 10px; background: linear-gradient(180deg, var(--panel-a), var(--panel-b)); }
+.mandate-title { display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; color: var(--muted); }
+.mandate-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 10px; border-radius: 10px; overflow: hidden; background: var(--border); }
+.mandate-grid > div { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; background: var(--surface); }
+.mandate-grid b { font-size: 14px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
+.mandate-grid span { font-size: 10.5px; color: var(--muted); }
+.mandate-sub { margin-top: 8px; font-size: 10.5px; color: var(--faint); }
+.owner-avatar { width: 32px; height: 32px; flex: 0 0 auto; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+
+/* Rounded inner app frame on desktop */
+@media (min-width: 820px) {
+  .shell { background: var(--surface-sunk); }
+  .side { border-right: 0; position: sticky; top: 0; height: 100vh; box-sizing: border-box; overflow-y: auto; }
+  .main { margin: 10px 10px 10px 0; border: 1px solid var(--border); border-radius: 20px; background: var(--bg); overflow: clip; min-height: calc(100vh - 20px); }
 }

@@ -1,4 +1,5 @@
 "use client";
+import { Amt } from "@/components/ui";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useReadContract, useTransactionReceipt } from "wagmi";
@@ -47,6 +48,55 @@ function useScoreChange(e: EscrowRow) {
   return before.data !== undefined && after.data !== undefined ? `Score ${before.data} → ${after.data}` : "Recorded on chain";
 }
 
+/** Table or Cards, remembered in this browser. */
+function useView(): ["table" | "cards", (v: "table" | "cards") => void] {
+  const [view, setView] = useState<"table" | "cards">("table");
+  useEffect(() => {
+    const t = setTimeout(() => { if (localStorage.getItem("custos-escrow-view") === "cards") setView("cards"); }, 0);
+    return () => clearTimeout(t);
+  }, []);
+  return [view, (v) => { setView(v); localStorage.setItem("custos-escrow-view", v); }];
+}
+
+/** Card view: amount, seller and a 3-step mini timeline (Opened → Delivered → Paid, or Not delivered → Refunded). */
+function EscrowCard({ p, now, index, selected, onPick }: { p: Payment; now: number; index: number; selected: boolean; onPick: () => void }) {
+  const e = p.escrow!;
+  const refunded = e.status === "refunded";
+  const rejected = e.status === "rejected";
+  const paid = e.status === "confirmed" || e.status === "released";
+  const delivered = e.status !== "open" && !refunded;
+  const left = secondsLeft(e, now);
+  type Step = { label: string; tone: "done" | "now" | "todo" | "bad" | "warn" };
+  const steps: Step[] = [
+    { label: "Opened", tone: "done" },
+    refunded ? { label: "Not delivered", tone: "bad" } : { label: "Delivered", tone: delivered ? "done" : "now" },
+    refunded ? { label: "Refunded", tone: "warn" } : rejected ? { label: "Rejected · refunded", tone: "warn" } : { label: "Paid", tone: paid ? "done" : e.status === "delivered" ? "now" : "todo" },
+  ];
+  const wait = e.status === "open" ? (left ? `refunds in ${left >= 60 ? `${Math.ceil(left / 60)} min` : `${left} s`}` : "waiting for keeper")
+    : e.status === "delivered" ? (left ? `releases in ${left >= 60 ? `${Math.ceil(left / 60)} min` : `${left} s`}` : "waiting for keeper") : null;
+  return (
+    <button type="button" aria-pressed={selected} onClick={onPick} className="esc-card" style={{ animationDelay: `${Math.min(index, 12) * 50}ms`, "--c": color(e) } as React.CSSProperties}>
+      <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <span className="mono" style={{ fontSize: 12, color: "var(--muted)" }}>#{p.escrowId} · {timeLabel(p.ts, now)}</span>
+        <span className="chip"><i style={{ animation: live(e) ? "blink 1.2s infinite" : undefined }} />{p.label}</span>
+      </span>
+      <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+        <span className="ellipsis" style={{ fontSize: 14, fontWeight: 600 }}>{p.name}{p.path ? <span style={{ color: "var(--muted)", fontWeight: 400 }}> · {p.path}</span> : null}</span>
+        <span className="mono" style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.02em" }}><Amt v={p.amount} /></span>
+      </span>
+      <span className="mini-tl" aria-label={steps.map((st) => st.label).join(", ")}>
+        {steps.map((st, i) => (
+          <span key={st.label} className={`mini-step ${st.tone}`}>
+            <i />{i < steps.length - 1 && <b />}
+            <span>{st.label}</span>
+          </span>
+        ))}
+      </span>
+      {wait && <span className="mono" style={{ fontSize: 11.5, color: "var(--escrow)" }}>{wait}</span>}
+    </button>
+  );
+}
+
 type Kind = "done" | "good" | "warn" | "bad" | "now" | "todo";
 interface Node { title: string; sub: string; time: string; kind: Kind; hash?: string }
 
@@ -89,7 +139,7 @@ function Detail({ p, now }: { p: Payment; now: number }) {
           <span className="drawer-chip">{p.label}</span>
         </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 10 }}>
-          <span className="mono" style={{ fontSize: 36, fontWeight: 600, letterSpacing: "-0.03em" }}>{fmtUSD8(p.amount)}</span>
+          <span className="mono" style={{ fontSize: 36, fontWeight: 600, letterSpacing: "-0.03em" }}><Amt v={p.amount} /></span>
           <span style={{ fontSize: 13, color: "var(--muted)" }}>tUSD8 to {p.name}{p.path ? ` · ${p.path}` : ""}</span>
         </div>
         <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 6 }}>Agent reason: <span style={{ color: "var(--text-2)" }}>“{p.reason}”</span></div>
@@ -172,6 +222,7 @@ export function EscrowsScreen() {
   const state = listState({ loaded, error, retry, count: all.length });
   const intro = `Money is held until the seller delivers. Nothing in ${deployment.deliveryWindow} s means an automatic refund; after delivery the agent has ${deployment.reviewWindow} s to confirm.`;
   const choose = (key: string) => { setPicked(key); setSheet(true); };
+  const [view, setView] = useView();
 
   return (
     <>
@@ -191,7 +242,17 @@ export function EscrowsScreen() {
           <>
             <div className="web-only">
               <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" }}>
-                <section className="panel" style={{ flex: "1.25 1 520px" }}>
+                <div style={{ flex: "1.25 1 520px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+                <div role="tablist" aria-label="Escrow view" className="tabs view-toggle">
+                  {(["table", "cards"] as const).map((v) => <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}>{v === "table" ? "Table" : "Cards"}</button>)}
+                </div>
+                {view === "cards" ? (
+                  <div className="esc-grid">
+                    {now && rows.map((p, i) => <EscrowCard key={p.key} p={p} now={now} index={i} selected={open?.key === p.key} onPick={() => setPicked(p.key)} />)}
+                    {rows.length === 0 && <div className="empty" style={{ color: "var(--muted)", fontSize: 13 }}>No escrows for this seller.</div>}
+                  </div>
+                ) : (
+                <section className="panel">
                   <div className="cols esc-cols"><span>Escrow</span><span>Seller</span><span style={{ textAlign: "right" }}>Amount</span><span>Opened</span><span style={{ textAlign: "center" }}>Status</span></div>
                   <div className="scroll-keep">
                     {now && rows.map((p, i) => (
@@ -201,7 +262,7 @@ export function EscrowsScreen() {
                           <span className="avatar mini">{p.initial}</span>
                           <span className="ellipsis" style={{ fontSize: 13.5, fontWeight: 500 }}>{p.name}{p.path ? ` · ${p.path}` : ""}</span>
                         </span>
-                        <span className="mono" style={{ fontSize: 13, textAlign: "right" }}>{fmtUSD8(p.amount)}</span>
+                        <span className="mono" style={{ fontSize: 13, textAlign: "right" }}><Amt v={p.amount} /></span>
                         <span className="mono" style={{ fontSize: 12, color: "var(--muted)" }}>{timeLabel(p.ts, now)}</span>
                         <span style={{ display: "flex", flexDirection: "column", gap: 5, alignItems: "center" }}>
                           <span className="chip"><i style={{ animation: live(p.escrow!) ? "blink 1.2s infinite" : undefined }} />{p.label}</span>
@@ -212,22 +273,14 @@ export function EscrowsScreen() {
                     {rows.length === 0 && <div className="empty" style={{ color: "var(--muted)", fontSize: 13 }}>No escrows for this seller.</div>}
                   </div>
                 </section>
+                )}
+                </div>
                 <section className="panel" style={{ flex: "1 1 380px" }}>{open && now && <Detail key={open.key} p={open} now={now} />}</section>
               </div>
             </div>
             <div className="mob-only">
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {now && rows.map((p) => (
-                  <button key={p.key} type="button" className="feed-card as-button" onClick={() => choose(p.key)} style={{ "--c": color(p.escrow!) } as React.CSSProperties}>
-                    <span className="avatar">{p.initial}</span>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: "block", fontSize: 14, fontWeight: 500 }}>#{p.escrowId} · {p.name}</span>
-                      <span className="feed-note">{p.path} · {deadline(p.escrow!, now)}</span>
-                      <span className="mono" style={{ display: "block", fontSize: 11.5, marginTop: 4 }}>{fmtUSD8(p.amount)} tUSD8 · {timeLabel(p.ts, now)}</span>
-                    </span>
-                    <span className="chip"><i />{p.label}</span>
-                  </button>
-                ))}
+                {now && rows.map((p, i) => <EscrowCard key={p.key} p={p} now={now} index={i} selected={false} onPick={() => choose(p.key)} />)}
               </div>
             </div>
           </>

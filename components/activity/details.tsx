@@ -1,4 +1,4 @@
-import { Icon } from "@/components/icon";
+import { Latch } from "@/components/latch";
 import { CopyChip } from "@/components/copy-button";
 import { GROUP_COLOR } from "@/components/ui";
 import { fmtUSD8 } from "@/lib/format";
@@ -8,7 +8,7 @@ import { shortAddr } from "@/lib/ui";
 export function RuleBox({ p }: { p: Payment }) {
   return (
     <div className="rule-box">
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600, color: "var(--blocked-hi)" }}><Icon name="lock" size={15} stroke={1.8} />Stopped by a rule</div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600, color: "var(--blocked-hi)" }}><Latch size={15} progress={1} color="currentColor" cut="transparent" label="" />Stopped by a rule</div>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.9fr) minmax(0,1fr) minmax(0,1fr)", gap: 8, marginTop: 12 }}>
         <div><span>Rule</span><b style={{ wordBreak: "break-word", fontSize: 12 }}>{p.rule ?? "PQ signature"}</b></div>
         <div><span>Limit</span><b className="mono">{p.limit ?? "—"}</b></div>

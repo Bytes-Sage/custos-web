@@ -3,8 +3,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "./icon";
 import { Logo } from "./logo";
-import { useEscrows, useMandate, useMandateSetAt, useNow, useOwner } from "@/lib/hooks";
-import { duration, shortAddr } from "@/lib/ui";
+import { useVaultState } from "@/lib/vault";
+import { useBalance } from "wagmi";
+import { formatEther } from "viem";
+import { Latch } from "./latch";
+import { useEscrows, useMandate, useNow, useOwner } from "@/lib/hooks";
+import { CHAIN_ID } from "@/lib/env";
+import { fmtUSD8 } from "@/lib/format";
+import { shortAddr } from "@/lib/ui";
 import type { IconName } from "@/lib/icons.gen";
 
 const WORKSPACE: [href: string, label: string, icon: IconName][] = [
@@ -18,13 +24,14 @@ const WORKSPACE: [href: string, label: string, icon: IconName][] = [
 
 export function Sidebar() {
   const path = usePathname();
+  const frozenNow = useVaultState().vault?.frozen ?? false;
   const escrows = useEscrows();
   const active = escrows.data?.filter((e) => e.status === "open" || e.status === "delivered").length ?? 0;
   const { data: owner } = useOwner();
 
   const item = (href: string, label: string, icon: IconName) => (
     <Link key={href} href={href} className="nav" aria-current={path === href ? "page" : undefined}>
-      <Icon name={icon} />
+      {href === "/app" ? <span className="nav-latch"><Latch size={18} stroke={12} frozen={frozenNow} color={frozenNow ? undefined : "currentColor"} cut="transparent" label="" /></span> : <Icon name={icon} stroke={1.5} />}
       {label}
       {path === href && href === "/app" && <span className="nav-dot" />}
       {href === "/app/escrows" && active > 0 && <span className="nav-badge">{active}</span>}
@@ -34,7 +41,7 @@ export function Sidebar() {
   return (
     <aside className="side">
       <Link href="/" className="brand">
-        <Logo />
+        <Logo frozen={frozenNow} />
         <span className="brand-text">
           <span className="brand-name">Custos</span>
           <span className="brand-sub">Agent payment guard</span>
@@ -48,42 +55,54 @@ export function Sidebar() {
       </nav>
       <div className="side-foot">
         <MandateCard />
-        <div className="owner-card">
-          <span className="owner-avatar"><span /></span>
-          <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.25, minWidth: 0 }}>
-            <span style={{ fontSize: 12.5, fontWeight: 500 }}>Owner wallet</span>
-            <span className="mono" style={{ fontSize: 11, color: "var(--muted)" }}>{owner ? shortAddr(owner) : "—"}</span>
-          </span>
-        </div>
+        <OwnerCard owner={owner} />
       </div>
     </aside>
   );
 }
 
+function OwnerCard({ owner }: { owner?: `0x${string}` }) {
+  const gas = useBalance({ address: owner, chainId: CHAIN_ID, query: { enabled: !!owner, refetchInterval: 30_000 } });
+  const initials = owner ? owner.slice(2, 4).toUpperCase() : "··";
+  return (
+    <div className="owner-card">
+      <span className="owner-avatar" aria-hidden="true">{initials}</span>
+      <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.3, minWidth: 0 }}>
+        <span style={{ fontSize: 12.5, fontWeight: 500 }}>Owner wallet</span>
+        <span className="mono" style={{ fontSize: 11, color: "var(--muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {owner ? shortAddr(owner) : "—"}{gas.data && <> · {Number(formatEther(gas.data.value)).toFixed(3)} {gas.data.symbol}</>}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+/** "MANDATE · ✓ Signed" with the live limits from the chain in a 2×2 grid. */
 function MandateCard() {
   const { data: m, isError } = useMandate();
-  const setAt = useMandateSetAt(m?.setInTx);
+  const { vault: v } = useVaultState();
   const now = useNow();
-  const expiry = m?.view ? Number(m.view.expiry) : undefined;
-  const left = expiry && now ? expiry - now / 1000 : undefined;
-  const used = expiry && setAt && now ? Math.min(1, Math.max(0, (now / 1000 - setAt) / (expiry - setAt))) : undefined;
-
-  let text = "Checking the rules…";
-  if (isError) text = "The agent service is offline, so the rules can’t be checked.";
-  else if (m && !m.ok) text = m.reason;
-  else if (m && left !== undefined)
-    text = `Checked by the agent with ML-DSA-65 before every payment. ${left > 0 ? `Expires in ${duration(left)}.` : "Expired."}`;
-
+  const days = v && now && v.hasRules ? Math.max(0, Math.floor((v.expiry - now / 1000) / 86_400)) : undefined;
+  const [state, color] = isError ? ["Offline", "var(--muted)"]
+    : !m ? ["Checking…", "var(--muted)"]
+    : m.ok ? ["✓ Signed", "var(--accent)"]
+    : ["⚠ Not valid", "var(--blocked)"];
+  const cell = (value: React.ReactNode, label: string) => (
+    <div><b className="mono">{value}</b><span>{label}</span></div>
+  );
   return (
-    <div className="mandate-card">
+    <div className="mandate-card" title={m && !m.ok ? m.reason : "Signed with ML-DSA-65 (post-quantum). The agent checks it before every payment."}>
       <div className="mandate-title">
-        <Icon name="lock" size={14} stroke={1.8} />
-        {m ? `Mandate · nonce ${m.nonce}` : "Mandate"}
+        <span>MANDATE</span><span className="faint">·</span><span style={{ color }}>{state}</span>
+        {m && <span className="mono faint" style={{ marginLeft: "auto", fontWeight: 500 }}>#{m.nonce}</span>}
       </div>
-      <div className="mandate-text">{text}</div>
-      <div className="mandate-track">
-        {used !== undefined && <div className="mandate-fill" style={{ width: `${used * 100}%` }} />}
+      <div className="mandate-grid">
+        {cell(v ? fmtUSD8(v.maxPerPayment) : "—", "per payment")}
+        {cell(v ? fmtUSD8(v.maxPerDay) : "—", "per day")}
+        {cell(days === undefined ? "—" : `${days} d`, "until expiry")}
+        {cell(v ? `≥ ${v.minSellerScore}` : "—", "seller score")}
       </div>
+      <div className="mandate-sub">ML-DSA-65 · post-quantum</div>
     </div>
   );
 }

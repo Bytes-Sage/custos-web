@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icon";
-import { ErrorCard } from "@/components/ui";
+import { ErrorCard, Amt } from "@/components/ui";
 import type { Activity } from "@/lib/api";
 import { AGENT_ID, deployment } from "@/lib/chain";
 import { fmtUSD8 } from "@/lib/format";
@@ -11,6 +11,7 @@ import { useStream } from "@/lib/stream";
 import { useVaultState } from "@/lib/vault";
 import { pathOf, toSteps, type Step, type StepIcon } from "./steps";
 
+const FROZEN_TIP = "The vault is frozen. Unfreeze it on the Vault page to run the agent.";
 const SAMPLE = "Plan a weekend in Paris: get the weather and the EUR/USD rate.";
 const KEY = "custos-passcode";
 const ICONS: Record<StepIcon, string> = {
@@ -119,6 +120,7 @@ export function RunScreen() {
   const { activity, events, running, sending, error, askPass, send } = useRunner();
   const { payments, sellers } = usePayments();
   const { vault: v } = useVaultState();
+  const frozen = !!v?.frozen;
   const { connected } = useStream();
   const now = useNow();
   const [prompt, setPrompt] = useState(SAMPLE);
@@ -147,7 +149,7 @@ export function RunScreen() {
 
   const remaining = v ? fmtUSD8(v.remainingToday) : "—";
   const cap = v ? fmtUSD8(v.maxPerDay) : "—";
-  const run = () => { if (prompt.trim() && !running) void send("tasks", prompt.trim()); };
+  const run = () => { if (prompt.trim() && !running && !frozen) void send("tasks", prompt.trim()); };
   const hijack = () => { if (!sending) void send("attack", ""); };
 
   const notices = (
@@ -190,7 +192,7 @@ export function RunScreen() {
           <div>
             <label style={{ flex: 1, minWidth: 0 }}><span className="sr-only-label">Task for your agent</span><input placeholder="Give your agent a task…" value={prompt} maxLength={500} onChange={(e) => setPrompt(e.target.value)} onKeyDown={(e) => e.key === "Enter" && run()} /></label>
             <button type="button" className="hijack" aria-label="Simulate hijack" disabled={!!sending} onClick={hijack}><Icon name="alert" size={17} stroke={1.9} /></button>
-            <button type="button" className="run" disabled={running || !prompt.trim()} onClick={run}>
+            <button type="button" className="run" disabled={running || frozen || !prompt.trim()} title={frozen ? FROZEN_TIP : undefined} onClick={run}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg>{running ? "Running…" : "Run"}
             </button>
           </div>
@@ -205,13 +207,13 @@ export function RunScreen() {
               <textarea id="task" rows={2} maxLength={500} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  <span className="limit-chip">Max <b className="mono">{v ? fmtUSD8(v.maxPerPayment) : "—"}</b> per payment</span>
+                  <span className="limit-chip">Max <b className="mono">{v ? <Amt v={v.maxPerPayment} /> : "—"}</b> per payment</span>
                   <span className="limit-chip"><b className="mono">{cap}</b> per day</span>
                   <span className="limit-chip">Sellers ≥ <b className="mono">{v?.minSellerScore ?? "—"}</b></span>
                 </div>
                 <div style={{ display: "flex", gap: 8 }}>
                   <button type="button" className="hijack" disabled={!!sending} onClick={hijack}><Icon name="alert" size={14} stroke={1.9} />Simulate hijack</button>
-                  <button type="button" className="run" disabled={running || !prompt.trim()} onClick={run}>
+                  <button type="button" className="run" disabled={running || frozen || !prompt.trim()} title={frozen ? FROZEN_TIP : undefined} onClick={run}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg>{running ? "Running…" : "Run"}
                   </button>
                 </div>

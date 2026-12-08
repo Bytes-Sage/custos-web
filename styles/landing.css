@@ -1,6 +1,6 @@
 /* Landing page. Sizes from screens/Landing-Obsidian and Landing-Mobile-Obsidian. */
 .lp { min-height: 100vh; overflow-x: clip; }
-.lp-wrap { max-width: 1200px; margin: 0 auto; padding-left: 32px; padding-right: 32px; box-sizing: border-box; width: 100%; }
+.lp-wrap { max-width: none; margin: 0; padding-left: 32px; padding-right: 32px; box-sizing: border-box; width: 100%; }
 
 .lp-header { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--divider); background: var(--topbar); backdrop-filter: blur(14px); }
 .lp-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 14px; padding-bottom: 14px; }
@@ -32,8 +32,59 @@
 .lp-stats b { display: block; font-family: var(--font-mono); font-size: 22px; font-weight: 600; }
 .lp-stats span { display: block; font-size: 12px; color: var(--faint); }
 
-.lp-visual { flex: 1 1 440px; min-width: 0; position: relative; height: 460px; animation: fade .8s .2s ease both; }
-.lp-shield { position: absolute; left: 0; top: 30px; width: 340px; height: 400px; display: flex; align-items: center; justify-content: center; }
+.lp-visual { flex: 1 1 440px; min-width: 0; position: relative; height: 430px; animation: fade .8s .2s ease both; }
+/* Hero latch: the freeze story. The latch sits left, the story cards on the right. */
+.lp-latch { position: absolute; left: 0; top: 10px; width: 320px; display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.lp-latch-stage { position: relative; width: 320px; height: 320px; }
+.lp-dots-layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.lp-dot { fill: var(--accent); opacity: 0; transform-box: view-box; }
+.lp-dot.out { animation: lpOut 2.1s var(--ease-out) infinite; }
+.lp-dot.red { fill: var(--st-blocked); animation: lpRed 1.6s var(--ease-out) forwards; filter: drop-shadow(0 0 3px var(--st-blocked)); }
+.lp-dot.bounce { fill: var(--st-blocked); animation: lpBounce 1.4s var(--ease-out) forwards; }
+@keyframes lpOut { 0% { opacity: 0; transform: translateX(0); } 15% { opacity: 1; } 80% { opacity: .8; } 100% { opacity: 0; transform: translateX(78px); } }
+@keyframes lpRed { 0% { opacity: 0; transform: translateX(0); } 20% { opacity: 1; } 100% { opacity: 1; transform: translateX(44px); } }
+@keyframes lpBounce { 0% { opacity: 1; transform: translateX(0); } 45% { transform: translateX(-44px); } 70% { transform: translateX(-24px); opacity: 1; } 100% { transform: translateX(-30px); opacity: 0; } }
+.lp-hold { position: relative; overflow: hidden; width: 240px; height: 48px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--frozen) 45%, transparent); background: color-mix(in srgb, var(--frozen) 7%, var(--surface)); color: var(--text); font-size: 14px; font-weight: 600; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; transition: transform .15s var(--ease-out), border-color .3s; }
+.lp-hold:active { transform: scale(.985); }
+.lp-hold:focus-visible { outline: 2px solid var(--frozen); outline-offset: 3px; }
+.lp-hold .hold-fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 0)); background: color-mix(in srgb, var(--frozen) 30%, transparent); }
+.lp-hold .hold-text { position: relative; }
+.lp-hold.frozen { border-color: var(--frozen); color: var(--frozen); }
+.lp-hold.small { width: 100%; height: 40px; font-size: 13px; }
+.lp-hero-glow { transition: background .6s; }
+.lp-hero:has(.lp-latch.frozen) .lp-hero-glow { background: radial-gradient(60% 70% at 30% 45%, color-mix(in srgb, var(--frozen) 9%, transparent), transparent 70%); }
+
+/* "Your phone is the brake" */
+.lp-brake { padding: 24px 0 88px; }
+.lp-brake-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 48px; }
+.lp-brake-copy { flex: 1 1 320px; min-width: 0; max-width: 440px; }
+.lp-brake-copy h2 { margin: 10px 0 14px; font-size: 40px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.1; }
+.lp-brake-copy p { margin: 0; font-size: 16px; line-height: 1.6; color: var(--muted); }
+.lp-brake-demo { flex: 2 1 560px; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 0; }
+.lp-phone { position: relative; width: 210px; flex: 0 0 auto; padding: 34px 18px 20px; border-radius: 34px; border: 1px solid var(--line-bright); background: var(--surface); display: flex; flex-direction: column; align-items: center; gap: 14px; box-shadow: 0 30px 60px rgba(0, 0, 0, .35); transition: border-color .45s; }
+.lp-phone-notch { position: absolute; top: 10px; left: 50%; width: 64px; height: 16px; margin-left: -32px; border-radius: 999px; background: var(--bg); }
+.lp-phone-top { align-self: flex-start; display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; }
+.lp-phone-latch { padding: 8px 0 2px; }
+.lp-mini-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); transition: all .45s; width: fit-content; }
+.lp-mini-chip.frozen { color: var(--frozen); background: color-mix(in srgb, var(--frozen) 12%, transparent); }
+.lp-link { display: flex; gap: 6px; padding: 0 14px; }
+.lp-link span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: .3; animation: blink 1.4s infinite; }
+.lp-link span:nth-child(2) { animation-delay: .2s; }
+.lp-link span:nth-child(3) { animation-delay: .4s; }
+.frozen .lp-link span { background: var(--frozen); }
+.lp-dash { flex: 1 1 320px; max-width: 420px; min-width: 0; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); overflow: hidden; box-shadow: 0 30px 60px rgba(0, 0, 0, .3); transition: border-color .45s; }
+.lp-dash-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--divider); font-size: 11.5px; color: var(--muted); transition: box-shadow .45s; }
+.lp-dash-bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
+.lp-dash-bar span { margin-left: 8px; }
+.lp-dash-body { display: flex; align-items: center; gap: 22px; padding: 26px 22px; }
+.lp-dash-lines { display: flex; flex-direction: column; gap: 7px; }
+.lp-dash-lines span { display: block; height: 8px; border-radius: 4px; background: var(--border); width: 150px; }
+.lp-dash-lines span:nth-child(2) { width: 110px; }
+.lp-dash-lines span:nth-child(3) { width: 130px; }
+.lp-dash-banner { margin: 0 14px 14px; padding: 9px 12px; border-radius: 10px; font-size: 12px; border: 1px solid color-mix(in srgb, var(--frozen) 35%, transparent); background: color-mix(in srgb, var(--frozen) 8%, transparent); animation: fade .4s var(--ease-out) both; }
+.lp-brake-demo.frozen .lp-phone, .lp-brake-demo.frozen .lp-dash { border-color: color-mix(in srgb, var(--frozen) 45%, transparent); }
+.lp-brake-demo.frozen .lp-dash-bar { box-shadow: inset 0 -1px 0 var(--frozen); }
+.lp-feat-icon svg { overflow: visible; }
 .lp-events { position: absolute; right: 0; top: 70px; width: 300px; display: flex; flex-direction: column; gap: 10px; }
 .lp-event { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 16px; background: color-mix(in srgb, var(--surface) 85%, transparent); backdrop-filter: blur(10px); box-shadow: 0 20px 40px rgba(0, 0, 0, .35); opacity: .45; transform: scale(.96); transition: opacity .5s, transform .5s; text-align: left; }
 .lp-event.on { opacity: 1; transform: scale(1); border-color: color-mix(in srgb, var(--c) 40%, transparent); animation: rise .5s var(--ease-out) both; }
@@ -81,6 +132,17 @@
   .lp-hero-inner { flex-direction: column; flex-wrap: nowrap; gap: 18px; padding: 28px 20px 36px; text-align: center; }
   .lp-visual { order: -1; flex: none; height: auto; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 18px; }
   .lp-events { position: static; width: auto; max-width: 100%; }
+  .lp-latch { position: static; width: 100%; gap: 18px; }
+  .lp-latch-stage { width: 200px; height: 200px; }
+  .lp-latch-stage > svg:first-child { width: 200px; height: 200px; }
+  .lp-brake { padding: 8px 0 40px; }
+  .lp-brake-inner { flex-direction: column; gap: 24px; text-align: center; }
+  .lp-brake-copy { flex: none; }
+  .lp-brake-copy h2 { font-size: 26px; }
+  .lp-brake-copy p { font-size: 14.5px; }
+  .lp-brake-demo { flex: none; width: 100%; flex-direction: column; gap: 12px; }
+  .lp-link { flex-direction: column; padding: 4px 0; }
+  .lp-dash { width: 100%; flex: none; text-align: left; }
   .lp-event { display: none; }
   .lp-event.on { display: flex; gap: 10px; padding: 10px 14px 10px 10px; border-radius: 14px; box-shadow: none; }
   .lp-event.on .lp-event-icon { width: 30px; height: 30px; border-radius: 9px; }
@@ -117,4 +179,10 @@
   .lp-step-text span { margin-top: 4px; line-height: 1.5; }
 
   .lp-footer { flex-direction: column; gap: 12px; padding-top: 24px; padding-bottom: 36px; font-size: 12.5px; text-align: center; }
+}
+
+/* Desktop hero: text block sits in the middle of the left half (lines stay left-aligned), mirroring the shield. */
+@media (min-width: 820px) {
+  .lp-copy { display: grid; justify-content: center; align-content: center; }
+  .lp-badge { justify-self: start; }
 }

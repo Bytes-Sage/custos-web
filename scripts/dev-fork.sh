@@ -5,6 +5,10 @@
 #   scripts/dev-fork.sh            chain + sellers + agent + web (http://localhost:3000)
 #   scripts/dev-fork.sh --story    also run the demo story once, so there is activity to look at
 #   scripts/dev-fork.sh --no-web   backend only
+#   scripts/dev-fork.sh --redeploy deploy the CURRENT contracts (all of them) on the fork instead of
+#                                  reusing the Aevum ones. Use after changing a contract.
+#   scripts/dev-fork.sh --lan      let the Android emulator / a phone on your Wi-Fi reach the fork
+#                                  (anvil listens on 0.0.0.0). Fork only: it holds no real funds.
 #
 # Needs the sibling custos-backend repo, built (`pnpm build` there), plus anvil, cast, forge, jq, go.
 # Like the backend's e2e test it reads that repo's .env (never printed) and writes fork*.json
@@ -17,11 +21,13 @@ FORK_PORT="${FORK_PORT:-8546}"
 FORK="http://127.0.0.1:$FORK_PORT"
 API="http://localhost:5000"
 TOKEN="fork-dev-token" # protects only this local agent
-STORY=0 RUN_WEB=1
+STORY=0 RUN_WEB=1 REDEPLOY=0 ANVIL_HOST=127.0.0.1
 for a in "$@"; do
   case "$a" in
     --story) STORY=1 ;;
     --no-web) RUN_WEB=0 ;;
+    --redeploy) REDEPLOY=1 ;;
+    --lan) ANVIL_HOST=0.0.0.0 ;;
     *) echo "unknown option $a" >&2; exit 2 ;;
   esac
 done
@@ -49,13 +55,37 @@ wait_for() { # url, log file
 }
 
 echo "== local copy of Aevum on $FORK"
-setsid anvil --fork-url "$UPSTREAM" --chain-id 31337 --port "$FORK_PORT" --block-time 2 --silent >"$TMP/anvil.log" 2>&1 & PIDS+=($!)
+setsid anvil --fork-url "$UPSTREAM" --chain-id 31337 --host "$ANVIL_HOST" --port "$FORK_PORT" --block-time 2 --silent >"$TMP/anvil.log" 2>&1 & PIDS+=($!)
 for _ in $(seq 1 120); do cast block-number --rpc-url "$FORK" >/dev/null 2>&1 && break; sleep 0.5; done
 # Everything below signs transactions: refuse to continue unless this really is the local chain.
 [ "$(cast chain-id --rpc-url "$FORK")" = "31337" ] || { echo "not the local fork, stopping" >&2; exit 1; }
 
+if [ "$REDEPLOY" = 1 ]; then
+  # Fork only: pretend to be the owner and pull the tUSD8 out of the old Aevum demo vault, so the
+  # new vault can be funded. No private key is used and nothing happens on the real chain.
+  OWNER="$(jq -r .deployer contracts/deployments/aevum.json)"
+  TUSD8="$(jq -r .tUSD8 contracts/deployments/aevum.json)"
+  OLD_FACTORY="$(jq -r .CustosFactory contracts/deployments/aevum.json)"
+  # Calls fail with "Excess blob gas not set" until the fork has mined its own first block.
+  first="$(cast block-number --rpc-url "$FORK")"
+  until [ "$(cast block-number --rpc-url "$FORK")" -gt "$first" ]; do sleep 0.5; done
+  cast rpc --rpc-url "$FORK" anvil_impersonateAccount "$OWNER" >/dev/null
+  OLD_VAULTS="$(cast call --rpc-url "$FORK" "$OLD_FACTORY" 'vaultsOf(address)(address[])' "$OWNER")"
+  for v in $(echo "$OLD_VAULTS" | tr -d '[],'); do
+    bal="$(cast call --rpc-url "$FORK" "$TUSD8" 'balanceOf(address)(uint256)' "$v" | awk '{print $1}')"
+    [ "$bal" = "0" ] && continue
+    # --legacy: anvil's fork of Aevum rejects EIP-1559 transactions ("Excess blob gas not set").
+    cast send --rpc-url "$FORK" --unlocked --from "$OWNER" --legacy "$v" 'withdraw(uint256)' "$bal" >/dev/null
+    echo "   recycled $bal from old vault $v (fork only)"
+  done
+  cast rpc --rpc-url "$FORK" anvil_stopImpersonatingAccount "$OWNER" >/dev/null
+  echo "== deploying the current contracts on the fork"
+  (cd contracts && DEPLOY_NAME=fork TUSD8="$TUSD8" forge script script/Deploy.s.sol --rpc-url "$FORK" --broadcast -q >"$TMP/deploy.log" 2>&1) || { tail -30 "$TMP/deploy.log" >&2; exit 1; }
+else
+  cp contracts/deployments/aevum.json contracts/deployments/fork.json
+fi
+
 echo "== fresh demo vault on the fork (about a minute)"
-cp contracts/deployments/aevum.json contracts/deployments/fork.json
 (cd contracts && DEPLOY_NAME=fork ./script/seed.sh "$FORK" >"$TMP/seed.log" 2>&1) || { tail -30 "$TMP/seed.log" >&2; exit 1; }
 VAULT="$(jq -r .vault contracts/deployments/fork.demo.json)"
 AGENT_ID="$(jq -r .agentId contracts/deployments/fork.demo.json)"
@@ -79,6 +109,7 @@ cd "$WEB"
 if [ "$RUN_WEB" = 1 ]; then
   echo "== web on http://localhost:3000"
   rm -rf .next/dev # NEXT_PUBLIC_* values are baked into the dev cache
+  NEXT_PUBLIC_DEPLOYMENT="$(jq -c . "$BACKEND/contracts/deployments/fork.json")" \
   NEXT_PUBLIC_AGENT_API="$API" NEXT_PUBLIC_RPC_URL="$FORK" NEXT_PUBLIC_CHAIN_ID=31337 \
     NEXT_PUBLIC_VAULT="$VAULT" NEXT_PUBLIC_AGENT_ID="$AGENT_ID" AGENT_API_TOKEN="$TOKEN" \
     setsid pnpm exec next dev -p 3000 >"$TMP/web.log" 2>&1 & PIDS+=($!)

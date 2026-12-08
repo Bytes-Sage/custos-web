@@ -39,6 +39,11 @@
 @keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
 /* Lock closes after signing */
 @keyframes lockin { 0% { transform: translateY(-6px); } 60% { transform: translateY(1px); } 100% { transform: none; } }
+/* Latch: breathing glow and pill, and the lock "clunk" (the only overshoot) */
+@keyframes cBreath { 0%,100% { opacity: .12; transform: scale(.94); } 50% { opacity: .34; transform: scale(1.05); } }
+@keyframes pillBreath { 0%,100% { opacity: .7; } 50% { opacity: 1; } }
+@keyframes clunk { 0% { transform: scale(1); } 45% { transform: scale(1.07); } 75% { transform: scale(.98); } 100% { transform: scale(1); } }
+.latch-lock { transform-origin: 60px 60px; transform-box: view-box; animation: clunk .42s var(--ease-out); }
 /* Toast timer bar */
 @keyframes drain  { from { width: 100%; } to { width: 0; } }
 

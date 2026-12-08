@@ -1,4 +1,5 @@
 "use client";
+import { Latch } from "./latch";
 import { setTheme, useTheme, type Theme } from "@/lib/theme";
 
 // The swatches preview other themes, so these colours are fixed on purpose.
@@ -37,14 +38,12 @@ export function ThemeCards({ sample }: { sample?: string }) {
           <button key={t.id} type="button" className="theme-card" aria-pressed={theme === t.id} onClick={() => setTheme(t.id)}>
             <span className="theme-wide" style={{ height: 118, borderRadius: 10, background: t.bg, border: `1px solid ${t.line}`, overflow: "hidden" }}>
               <span style={{ width: "26%", borderRight: `1px solid ${t.line}`, padding: "10px 8px", display: "flex", flexDirection: "column", gap: 6 }}>
-                <span style={{ width: 16, height: 16, borderRadius: 5, background: t.accent }} />
+                <Latch size={16} color={t.accent} cut="transparent" label="" />
                 {bar(0.6)}{bar(0.35)}{bar(0.35)}
               </span>
               <span style={{ flex: 1, minWidth: 0, padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
                 <span style={{ ...box, flex: 1, borderRadius: 7, padding: 8, display: "flex", alignItems: "center", gap: 8 }}>
-                  <svg width="22" height="26" viewBox="0 0 176 196" aria-hidden="true" style={{ flex: "0 0 auto" }}>
-                    <path d="M88 14 L152 40 V96 C152 142 124 168 88 182 C52 168 24 142 24 96 V40 Z" fill="none" stroke={t.accent} strokeWidth="10" />
-                  </svg>
+                  <Latch size={26} color={t.accent} cut={t.surface} label={`${t.id} latch`} />
                   <span className="mono" style={{ fontSize: 13, fontWeight: 600, color: t.text }}>{sample ?? ""}</span>
                 </span>
                 <span style={{ display: "flex", gap: 6 }}>
@@ -55,7 +54,7 @@ export function ThemeCards({ sample }: { sample?: string }) {
             </span>
             <span className="theme-compact" style={{ height: 84, borderRadius: 10, background: t.bg, border: `1px solid ${t.line}`, padding: 8, flexDirection: "column", gap: 6 }}>
               <span style={{ ...box, flex: 1, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <svg width="18" height="20" viewBox="0 0 176 196" aria-hidden="true"><path d="M88 14 L152 40 V96 C152 142 124 168 88 182 C52 168 24 142 24 96 V40 Z" fill="none" stroke={t.accent} strokeWidth="12" /></svg>
+                <Latch size={22} color={t.accent} cut={t.surface} label={`${t.id} latch`} />
               </span>
               <span style={{ display: "flex", gap: 4 }}>
                 <span style={{ ...box, flex: 1, height: 12, borderRadius: 4 }} />

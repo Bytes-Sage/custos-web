@@ -18,10 +18,10 @@ button:disabled { cursor: not-allowed; }
 .field:focus-within { border-color: var(--accent); }
 
 .cols { display: grid; gap: 14px; padding: 11px 20px; border-bottom: 1px solid var(--divider); font-size: 11px; color: var(--faint); letter-spacing: 0.04em; text-transform: uppercase; }
-.act-cols { grid-template-columns: 52px minmax(0, 1fr) 92px 132px; }
+.act-cols { grid-template-columns: 84px minmax(0, 1fr) 92px 132px; }
 .esc-cols { grid-template-columns: 78px minmax(0, 1.3fr) 64px 52px minmax(132px, 1fr); gap: 12px; }
 .select-row { display: grid; gap: 14px; width: 100%; box-sizing: border-box; align-items: center; text-align: left; font-family: inherit; color: var(--text); padding: 12px 20px; border: 0; border-bottom: 1px solid var(--row-line); background: transparent; animation: rise .45s var(--ease-out) both; transition: background .2s; }
-.select-row.act-cols { grid-template-columns: 52px minmax(0, 1fr) 92px 132px; }
+.select-row.act-cols { grid-template-columns: 84px minmax(0, 1fr) 92px 132px; }
 .select-row.esc-cols { grid-template-columns: 78px minmax(0, 1.3fr) 64px 52px minmax(132px, 1fr); gap: 12px; padding: 14px 20px; }
 .select-row:hover { background: var(--surface-hover); }
 .select-row.blocked { box-shadow: inset 2px 0 0 var(--blocked); }
@@ -312,3 +312,45 @@ button.run:disabled, button.hijack:disabled { opacity: .6; }
   .wiz-sticky .wiz-back.square { width: 56px; height: 56px; padding: 0; flex: 0 0 auto; border-radius: 16px; background: var(--surface); display: flex; align-items: center; justify-content: center; }
   .wiz-sticky .wiz-next, .wiz-sticky .wiz-sign { height: 56px; border-radius: 16px; font-size: 15px; }
 }
+
+/* Activity timeline rail: time, then a coloured dot on a vertical line */
+.rail { position: relative; align-self: stretch; display: flex; align-items: center; justify-content: space-between; padding-right: 6px; margin: -12px 0; }
+.rail .mono { font-size: 11.5px; color: var(--faint); }
+.rail::before { content: ""; position: absolute; right: 10px; top: 0; bottom: 0; width: 1px; background: var(--border-strong); }
+.select-row:first-child .rail::before { top: 50%; }
+.select-row:last-child .rail::before { bottom: 50%; }
+.rail-dot { position: relative; width: 9px; height: 9px; margin-right: 0; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px color-mix(in srgb, var(--c) 35%, transparent); }
+.select-row.act-cols.blocked { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blocked) 45%, transparent); background: color-mix(in srgb, var(--blocked) 4%, transparent); border-radius: 12px; }
+.select-row.act-cols.blocked .feed-note { color: var(--blocked-note); }
+.select-row.act-cols.refunded .feed-note { color: var(--refund); }
+.select-row.act-cols[aria-pressed="true"] { box-shadow: inset 2px 0 0 var(--accent); }
+.select-row.act-cols.blocked[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--blocked), inset 3px 0 0 var(--blocked); }
+
+/* Seller cards: 8-week bars and the cut-off tag */
+.weeks { display: flex; align-items: flex-end; gap: 4px; height: 26px; }
+.weeks span { width: 9px; border-radius: 2px; transform-origin: bottom; animation: bar .8s var(--ease-out) both; }
+.cut-tag { font-size: 10.5px; font-weight: 600; color: var(--blocked); background: color-mix(in srgb, var(--blocked) 12%, transparent); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+
+/* Escrows: Table | Cards toggle and the card grid */
+.view-toggle { align-self: flex-start; }
+.esc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.esc-card { display: flex; flex-direction: column; gap: 12px; text-align: left; font-family: inherit; color: var(--text); padding: 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); animation: fade .5s var(--ease-out) both; transition: border-color .25s, box-shadow .25s; }
+.esc-card:hover { border-color: var(--hover-line); }
+.esc-card[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 40%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 8%, transparent); }
+.mini-tl { display: grid; grid-template-columns: repeat(3, 1fr); }
+.mini-step { position: relative; display: flex; flex-direction: column; gap: 6px; --t: var(--border-strong); }
+.mini-step i { position: relative; z-index: 1; width: 10px; height: 10px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--t); background: var(--surface); }
+.mini-step b { position: absolute; left: 12px; right: 2px; top: 4px; height: 2px; border-radius: 1px; background: var(--t); opacity: .5; }
+.mini-step span { font-size: 11px; color: var(--muted); }
+.mini-step.done { --t: var(--ok); }
+.mini-step.done i { background: var(--t); }
+.mini-step.now { --t: var(--escrow); }
+.mini-step.now i { animation: blink 1.2s infinite; }
+.mini-step.bad { --t: var(--blocked); }
+.mini-step.bad i, .mini-step.warn i { background: var(--t); }
+.mini-step.warn { --t: var(--refund); }
+.mini-step.done span, .mini-step.bad span, .mini-step.warn span { color: var(--text-2); }
+
+/* Settings → Mobile: the linking latch beside the QR */
+.link-latch { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 120px; padding: 12px 0; }
+.link-latch span { font-size: 12px; color: var(--muted); text-align: center; }

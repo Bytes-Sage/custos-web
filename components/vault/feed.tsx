@@ -1,9 +1,9 @@
 "use client";
+
 import { useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icon";
-import { Avatar, ErrorCard, SkeletonRows, StatusChip, scoreColor, tint } from "@/components/ui";
-import { fmtUSD8 } from "@/lib/format";
+import { Avatar, ErrorCard, SkeletonRows, StatusChip, scoreColor, tint, Amt } from "@/components/ui";
 import { timeLabel, type Payment, type PaymentGroup } from "@/lib/payments";
 import { useStream } from "@/lib/stream";
 import { txUrl } from "@/lib/ui";
@@ -56,7 +56,7 @@ function Row({ p, now, index }: { p: Payment; now: number; index: number }) {
           <div className="feed-note" title={p.note}>{p.note}</div>
         </div>
       </div>
-      <span className="mono feed-amount">{fmtUSD8(p.amount)} <span style={{ color: "var(--faint)", fontSize: 11 }}>tUSD8</span></span>
+      <span className="mono feed-amount"><Amt v={p.amount} /> <span style={{ color: "var(--faint)", fontSize: 11 }}>tUSD8</span></span>
       <span style={{ justifySelf: "start" }}><StatusChip group={p.group} label={p.label} /></span>
       {p.txHash ? (
         <a href={txUrl(p.txHash)} target="_blank" rel="noreferrer" aria-label="Open in explorer" className="feed-link"><Icon name="external" size={14} stroke={1.8} /></a>
@@ -112,7 +112,7 @@ export function MobileFeed({ data }: { data: VaultScreenData }) {
             <Link key={p.key} href="/app/activity" className={`feed-card${p.group === "blocked" ? " blocked" : ""}`} style={{ animationDelay: `${200 + i * 80}ms` }}>
               <Avatar initial={p.initial} group={p.group} />
               <span style={{ flex: 1, minWidth: 0 }}>
-                <span className="line"><span className="name">{p.name}</span><span className="mono feed-amount" style={{ fontSize: 12.5 }}>{fmtUSD8(p.amount)}</span></span>
+                <span className="line"><span className="name">{p.name}</span><span className="mono feed-amount" style={{ fontSize: 12.5 }}><Amt v={p.amount} /></span></span>
                 <span className="line" style={{ marginTop: 3 }}><span className="feed-note" style={{ fontSize: 11.5 }}>{p.note}</span><span style={{ ...tint(p.group), color: "var(--c)", fontSize: 11, fontWeight: 500, flex: "0 0 auto" }}>{p.label}</span></span>
               </span>
             </Link>
@@ -150,7 +150,7 @@ export function ReputationGuard({ data }: { data: VaultScreenData }) {
                 <span style={{ display: "block", fontSize: 13, fontWeight: 500 }}>{s.name}</span>
                 <span style={{ display: "block", fontSize: 11.5, color: cut ? "var(--blocked)" : "var(--muted)" }}>{sub}</span>
               </span>
-              {cut && <span role="img" aria-label="Cut off" style={{ display: "flex", color: "var(--blocked)" }}><Icon name="lock" size={15} stroke={1.8} /></span>}
+              {cut && <span role="img" aria-label="Cut off" style={{ display: "flex", color: "var(--blocked)" }}><span style={{ fontSize: 14, lineHeight: 1 }}>⊘</span></span>}
             </Link>
           );
         }) : sellers.isError ? (

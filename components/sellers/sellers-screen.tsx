@@ -3,9 +3,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
-import { ErrorCard, SkeletonRows, scoreColor } from "@/components/ui";
+import { ErrorCard, SkeletonRows, scoreColor, Amt } from "@/components/ui";
 import type { EscrowRow, SellerInfo } from "@/lib/api";
-import { fmtUSD8 } from "@/lib/format";
 import { useEscrows, useNow, useSellers } from "@/lib/hooks";
 import { timeLabel } from "@/lib/payments";
 import { scoreAfter, useReviews, type Review } from "@/lib/reputation";
@@ -51,7 +50,27 @@ function History({ reviews, delay }: { reviews: Review[] | undefined; delay: num
   );
 }
 
-function Card({ s, min, selected, index, onPick }: { s: SellerInfo; min: number; selected: boolean; index: number; onPick: () => void }) {
+const WEEK = 7 * 86_400_000;
+
+/** Payments to this seller per week, the last 8 weeks (oldest first), coloured by the seller's score band. */
+function Weeks({ escrows, now, color, delay }: { escrows: EscrowRow[]; now: number | null; color: string; delay: number }) {
+  const counts = Array.from({ length: 8 }, (_, i) => {
+    if (!now) return 0;
+    const end = now - (7 - i) * WEEK;
+    return escrows.filter((e) => e.createdAt > end - WEEK && e.createdAt <= end).length;
+  });
+  const max = Math.max(1, ...counts);
+  return (
+    <span className="weeks" role="img" aria-label={`Payments per week, last 8 weeks: ${counts.join(", ")}`}>
+      {counts.map((n, i) => (
+        <span key={i} style={{ height: n ? 4 + (n / max) * 22 : 2, background: n ? (i === 7 ? color : `color-mix(in srgb, ${color} 45%, transparent)`) : "var(--border-strong)", animationDelay: `${delay + i * 40}ms` }} />
+      ))}
+    </span>
+  );
+}
+
+function Card({ s, min, selected, index, onPick, escrows, now }: { s: SellerInfo; min: number; selected: boolean; index: number; onPick: () => void; escrows: EscrowRow[]; now: number | null }) {
+  const mine = escrows.filter((e) => e.seller.toLowerCase() === s.wallet.toLowerCase());
   const reviews = useReviews(s.agentId);
   const kind = kindOf(s, min);
   const color = scoreColor(s.score, min);
@@ -68,7 +87,11 @@ function Card({ s, min, selected, index, onPick }: { s: SellerInfo; min: number;
             <span className="mono" style={{ fontSize: 11.5, color: "var(--muted)", flex: "0 0 auto" }}>{paths(s).split(" · ").slice(0, 2).join(" · ")}</span>
           </span>
           <History reviews={reviews} delay={300 + index * 90} />
-          <span className="state-chip" style={{ "--c": chip, alignSelf: "flex-start", fontSize: 11 } as React.CSSProperties}>{kind === "cut" && <Icon name="lock" size={10} stroke={2.4} />}{kind === "new" ? "New · starts at 50" : STATE[kind]}</span>
+          <span style={{ display: "flex", alignItems: "flex-end", gap: 10, opacity: dim }}>
+            <Weeks escrows={mine} now={now} color={color} delay={350 + index * 90} />
+            <span style={{ fontSize: 11.5, color: "var(--muted)" }}><b className="mono" style={{ color: "var(--text)" }}>{mine.length}</b> payment{mine.length === 1 ? "" : "s"}</span>
+          </span>
+          <span className="state-chip" style={{ "--c": chip, alignSelf: "flex-start", fontSize: 11 } as React.CSSProperties}>{kind === "cut" && "⊘ "}{kind === "new" ? "New · starts at 50" : STATE[kind]}</span>
         </span>
         <span style={{ display: "flex", color: "var(--faint)" }}><Icon name="arrow-right" size={16} stroke={2} /></span>
       </span>
@@ -82,15 +105,22 @@ function Card({ s, min, selected, index, onPick }: { s: SellerInfo; min: number;
             <span className="mono" style={{ display: "block", fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>{shortAddr(s.wallet)}</span>
           </span>
         </span>
-        <Ring score={s.score} color={color} size={72} delay={250 + index * 120} />
+        <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, flex: "0 0 auto" }}>
+          <Ring score={s.score} color={color} size={72} delay={250 + index * 120} />
+          {kind === "cut" && <span className="cut-tag">⊘ Cut off</span>}
+        </span>
       </span>
       <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", opacity: dim }}>
         <span className="mono service">{paths(s)} · {price(s)} each</span>
         <span style={{ fontSize: 12, color: "var(--muted)" }}>{s.reviews} review{s.reviews === 1 ? "" : "s"}</span>
       </span>
+      <span style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, width: "100%", opacity: dim }}>
+        <Weeks escrows={mine} now={now} color={color} delay={300 + index * 90} />
+        <span style={{ fontSize: 12, color: "var(--muted)" }}><b className="mono" style={{ color: "var(--text)", fontWeight: 600 }}>{mine.length}</b> payment{mine.length === 1 ? "" : "s"}</span>
+      </span>
       <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", width: "100%", paddingTop: 14, borderTop: "1px solid var(--divider)" }}>
         <History reviews={reviews} delay={400 + index * 90} />
-        <span className="state-chip" style={{ "--c": chip } as React.CSSProperties}>{kind === "cut" && <Icon name="lock" size={11} stroke={2.2} />}{STATE[kind]}</span>
+        <span className="state-chip" style={{ "--c": chip } as React.CSSProperties}>{STATE[kind]}</span>
       </span>
       {kind === "new" && <span style={{ fontSize: 11.5, color: "var(--muted)", marginTop: -6 }}>No reviews yet — starts at 50.</span>}
       {kind === "cut" && <span style={{ fontSize: 11.5, color: "var(--blocked-note)", marginTop: -6 }}>Score is below {min}. The vault refuses every payment (SellerReputationTooLow).</span>}
@@ -158,7 +188,7 @@ function Detail({ s, min, escrows }: { s: SellerInfo; min: number; escrows: Escr
                 <div style={{ fontSize: 12.5 }}>{tag.text}</div>
                 <div className="mono" style={{ fontSize: 11, color: "var(--faint)" }}>Escrow #{e.id}{path && ` · ${path}`}{now ? ` · ${timeLabel(e.createdAt, now)}` : ""}</div>
               </div>
-              <span className="mono" style={{ fontSize: 12, color: "var(--text-2)" }}>{fmtUSD8(BigInt(e.amount))}</span>
+              <span className="mono" style={{ fontSize: 12, color: "var(--text-2)" }}><Amt v={BigInt(e.amount)} /></span>
             </div>
           );
         })}
@@ -174,6 +204,7 @@ function Detail({ s, min, escrows }: { s: SellerInfo; min: number; escrows: Escr
 export function SellersScreen() {
   const sellers = useSellers();
   const escrows = useEscrows();
+  const now = useNow();
   const { vault } = useVaultState();
   const [filter, setFilter] = useState<"all" | "trusted" | "new" | "cut">("all");
   const [picked, setPicked] = useState<string>();
@@ -238,7 +269,7 @@ export function SellersScreen() {
       ) : !sellers.data || min === undefined ? <section className="panel"><SkeletonRows rows={3} /></section> : (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" }}>
           <div className="seller-grid">
-            {shown.map((s, i) => <Card key={s.wallet} s={s} min={min} index={i} selected={selected?.wallet === s.wallet} onPick={() => { setPicked(s.wallet); setSheet(true); }} />)}
+            {shown.map((s, i) => <Card key={s.wallet} s={s} min={min} index={i} escrows={escrows.data ?? []} now={now} selected={selected?.wallet === s.wallet} onPick={() => { setPicked(s.wallet); setSheet(true); }} />)}
             {shown.length === 0 && <div className="none-box">{list.length === 0 ? "No sellers are online." : "No sellers in this group right now. A seller with no reviews starts at 50."}</div>}
           </div>
           {selected && <Detail key={selected.wallet} s={selected} min={min} escrows={escrows.data ?? []} />}

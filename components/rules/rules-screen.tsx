@@ -1,10 +1,11 @@
 "use client";
+import { Latch } from "@/components/latch";
 import { useState } from "react";
 import Link from "next/link";
 import { usePublicClient } from "wagmi";
 import { Icon } from "@/components/icon";
 import { MobileTop } from "@/components/mobile";
-import { ErrorCard, SkeletonRows, scoreColor } from "@/components/ui";
+import { ErrorCard, SkeletonRows, scoreColor, Amt } from "@/components/ui";
 import { CopyChip } from "@/components/copy-button";
 import { custosVaultAbi } from "@/lib/abi";
 import { VAULT } from "@/lib/chain";
@@ -56,7 +57,7 @@ function Amount({ label, value, hint, lower, raise }: { label: string; value: bi
       <div style={{ fontSize: 12.5, color: "var(--muted)" }}>{label}</div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 12 }}>
         <button type="button" aria-label={`Lower ${label.toLowerCase()}`} onClick={lower}>−</button>
-        <span className="mono value">{fmtUSD8(value)}</span>
+        <span className="mono value"><Amt v={value} /></span>
         <button type="button" aria-label={`Raise ${label.toLowerCase()}`} onClick={raise}>+</button>
       </div>
       <div className="web-only" style={{ fontSize: 11.5, color: "var(--faint)", textAlign: "center", marginTop: 8 }}>{hint}</div>
@@ -196,11 +197,11 @@ function Wizard({ v, now }: { v: Vault; now: number }) {
   ) : stage === 1 ? (
     <label className={`wiz-sign${busy ? " busy" : ""}`}>
       <input type="file" accept=".json,application/json" className="sr-only-label" disabled={!!busy} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
-      <span className="shine" /><Icon name="lock" size={17} stroke={2} /><span style={{ position: "relative" }}>{actionLabel}</span>
+      <span className="shine" /><Latch size={17} progress={1} color="currentColor" cut="transparent" label="" /><span style={{ position: "relative" }}>{actionLabel}</span>
     </label>
   ) : (
     <button type="button" className={`wiz-sign${actions.pending ? " busy" : ""}`} disabled={listEmpty || !!actions.pending || (stage === 2 && !!saveBlocker)} onClick={() => (stage === 0 ? download() : void save())}>
-      <span className="shine" /><Icon name="lock" size={17} stroke={2} /><span style={{ position: "relative" }}>{actionLabel}</span>
+      <span className="shine" /><Latch size={17} progress={1} color="currentColor" cut="transparent" label="" /><span style={{ position: "relative" }}>{actionLabel}</span>
     </button>
   );
 
@@ -217,7 +218,7 @@ function Wizard({ v, now }: { v: Vault; now: number }) {
                 <Amount label="Per-payment cap" value={pp} hint="tUSD8 · steps of 0.25" lower={() => change(setPp)(pp > PP_STEP * BigInt(2) ? pp - PP_STEP : PP_STEP)} raise={() => change(setPp)(pp + PP_STEP < daily ? pp + PP_STEP : daily)} />
                 <Amount label="Daily cap" value={daily} hint="tUSD8 · steps of 0.50" lower={() => change(setDaily)(daily - DAY_STEP > pp ? daily - DAY_STEP : pp)} raise={() => change(setDaily)(daily + DAY_STEP)} />
               </div>
-              <div className="wiz-note">Your agent can spend at most <b className="mono">{fmtUSD8(daily)} tUSD8</b> per day, and <b className="mono">{fmtUSD8(pp)}</b> per payment.</div>
+              <div className="wiz-note">Your agent can spend at most <b className="mono"><Amt v={daily} /> tUSD8</b> per day, and <b className="mono"><Amt v={pp} /></b> per payment.</div>
             </div>
           )}
 
@@ -334,7 +335,7 @@ function Wizard({ v, now }: { v: Vault; now: number }) {
           {saved && (
             <div className="wiz-done">
               <div className="seal">
-                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" style={{ animation: "lockin .6s .2s var(--ease-out) both" }} /><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M12 14.5v2" /></svg>
+                <span style={{ display: "flex", animation: "clunk .5s .2s var(--ease-out) both" }}><Latch size={44} progress={1} color="currentColor" cut="transparent" label="Rules locked in" /></span>
               </div>
               <h3>Rules signed and saved on Aevum</h3>
               <p>Nonce {saved.nonce} is active. The agent checks its ML-DSA-65 signature before every payment.</p>
@@ -355,8 +356,8 @@ function Wizard({ v, now }: { v: Vault; now: number }) {
       <aside className="can-do web-only">
         <b>What your agent can do</b>
         <ul className="yes">
-          <li>Pay up to <b className="mono">{fmtUSD8(BigInt(shown.maxPerPayment))}</b> at a time</li>
-          <li>Spend up to <b className="mono">{fmtUSD8(BigInt(shown.maxPerDay))}</b> per day</li>
+          <li>Pay up to <b className="mono"><Amt v={BigInt(shown.maxPerPayment)} /></b> at a time</li>
+          <li>Spend up to <b className="mono"><Amt v={BigInt(shown.maxPerDay)} /></b> per day</li>
           <li>{shown.sellers.length === 0 ? (mode === "list" && !signed ? "Pay no sellers yet" : `Pay any seller with score ≥ ${shown.minSellerScore}`) : `Pay only ${shown.sellers.map(nameOf).join(", ")}, and only while their score is ≥ ${shown.minSellerScore}`}</li>
           <li>Until {fmtDate(new Date(shown.expiry * 1000))} (UTC)</li>
         </ul>
@@ -389,7 +390,7 @@ export function RulesScreen() {
       <div className="mob-only"><MobileTop title="Rules" sub={v ? `Current: nonce ${v.nonce}` : undefined} /></div>
       <div className="content">
         <section className="current-rules web-only">
-          <span className="icon"><Icon name="lock" stroke={1.7} /></span>
+          <span className="icon"><Latch size={20} progress={1} color="var(--accent)" cut="transparent" label="" /></span>
           <div style={{ flex: 1, minWidth: 200 }}>
             <div style={{ fontSize: 13.5, fontWeight: 600 }}>Current rules{v ? ` · nonce ${v.nonce}` : ""} <span style={{ fontWeight: 400, color: "var(--muted)" }}>· read from the vault</span></div>
             <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>{rules}</div>

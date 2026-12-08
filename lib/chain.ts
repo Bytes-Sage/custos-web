@@ -23,8 +23,11 @@ export const wagmiConfig = createConfig({
   ssr: true,
 });
 
-/** Addresses from the copied deployment files (scripts/sync-backend.mjs). */
-export const deployment = core;
+/** Addresses from the copied deployment files (scripts/sync-backend.mjs).
+ *  NEXT_PUBLIC_DEPLOYMENT (set by scripts/dev-fork.sh) overrides them with contracts deployed on the fork. */
+export const deployment: typeof core = process.env.NEXT_PUBLIC_DEPLOYMENT
+  ? { ...core, ...(JSON.parse(process.env.NEXT_PUBLIC_DEPLOYMENT) as Partial<typeof core>) }
+  : core;
 export const demoDeployment = demo;
 export const VAULT = getAddress(process.env.NEXT_PUBLIC_VAULT ?? demo.vault);
 /** ERC-8004 id of the demo agent. Both overrides are set by scripts/dev-fork.sh. */

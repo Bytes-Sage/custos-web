@@ -59,7 +59,7 @@
   --blocked: var(--st-blocked);
   --blocked-hi: #F87171;
   --blocked-note: #F3A5A5;
-  --frozen: var(--st-frozen);
+  --frozen: #BAE6FD; /* paler ice so it reads apart from the cyan accent */
 }
 
 /* next/font gives Geist a generated family name, so point the design's font tokens at it. */
@@ -81,3 +81,6 @@
 .scroll-keep, .scroll-keep * { scrollbar-width: thin; }
 .scroll-keep::-webkit-scrollbar, .scroll-keep *::-webkit-scrollbar { display: block; width: 8px; height: 8px; }
 .scroll-keep::-webkit-scrollbar-thumb { background: var(--line-bright); border-radius: 999px; }
+
+/* Dim decimals on amounts: 12 bright, .50 faint */
+.dec { opacity: .5; }

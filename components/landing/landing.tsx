@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useBlockNumber } from "wagmi";
 import { Logo } from "@/components/logo";
-import { Icon } from "@/components/icon";
+import { Latch } from "@/components/latch";
 import { CHAIN_ID } from "@/lib/env";
-import { HeroShield } from "./shield";
+import { HeroLatch, type Story } from "./hero-latch";
+import { PhoneBrake } from "./phone-brake";
 import { useHeroEvents, type HeroEvent } from "./hero-events";
 
 const HOW = [
@@ -19,13 +20,16 @@ const MARKS = {
   ok: { color: "var(--ok)", path: <path d="M5 12.5l4.5 4.5L19 7.5" /> },
   block: { color: "var(--blocked)", path: <path d="M6 6l12 12M18 6L6 18" /> },
   refund: { color: "var(--refund)", path: <path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 0 0-10" /> },
+  frozen: { color: "var(--frozen)", path: <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" /> },
 };
+
+type Card = Omit<HeroEvent, "kind"> & { kind: keyof typeof MARKS };
 
 const Arrow = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 );
 
-function EventCard({ event, on }: { event: HeroEvent; on: boolean }) {
+function EventCard({ event, on }: { event: Card; on: boolean }) {
   const m = MARKS[event.kind];
   return (
     <div className={`lp-event${on ? " on" : ""}`} style={{ "--c": m.color } as React.CSSProperties}>
@@ -48,9 +52,19 @@ export function Landing() {
     const t = setInterval(() => setTick((n) => n + 1), 2400);
     return () => clearInterval(t);
   }, []);
-  const current = events.length ? tick % events.length : -1;
-  const blocked = events[current]?.kind === "block";
   const step = tick % 3;
+  const [story, setStory] = useState<Story>({ phase: "flow", frozen: false });
+  const onStory = useCallback((s: Story) => setStory(s), []);
+
+  // Story cards: a real payment, the real blocked attempt (or a plain line), then the freeze.
+  const paid = events.find((e) => e.kind === "ok");
+  const blockedEvent = events.find((e) => e.kind === "block");
+  const cards: Card[] = [
+    ...(paid ? [paid] : []),
+    blockedEvent ? { ...blockedEvent, verb: "Agent tried" } : { kind: "block", verb: "Agent tried", amount: "to pay an unknown seller", sub: "Not in your rules" },
+    { kind: "frozen", verb: "Frozen by your phone", amount: "", sub: "The payment bounced off" },
+  ];
+  const current = story.frozen ? cards.length - 1 : story.phase === "alert" || story.phase === "hold" ? cards.length - 2 : paid ? 0 : -1;
   const stepOn = (j: number) => j === 0 || j === (step + 1) % 4;
 
   return (
@@ -90,13 +104,10 @@ export function Landing() {
           </div>
 
           <div className="lp-visual">
-            <div className="lp-shield web-only"><HeroShield large blocked={blocked} /></div>
-            <div className="mob-only"><HeroShield large={false} blocked={blocked} /></div>
-            {events.length > 0 && (
-              <div className="lp-events">
-                {events.map((e, i) => <EventCard key={`${e.kind}-${i === current}`} event={e} on={i === current} />)}
-              </div>
-            )}
+            <HeroLatch events={events} onStory={onStory} />
+            <div className="lp-events">
+              {cards.map((e, i) => <EventCard key={`${e.kind}-${i === current}`} event={e} on={i === current} />)}
+            </div>
           </div>
         </div>
       </section>
@@ -109,7 +120,7 @@ export function Landing() {
         </h2>
         <div className="lp-feature-grid">
           <article className="lp-feat" style={{ "--c": "var(--escrow)" } as React.CSSProperties}>
-            <span className="lp-feat-icon"><Icon name="escrow" size={24} /></span>
+            <span className="lp-feat-icon"><Latch size={26} linking linkProgress={0.66} color="var(--c)" label="Escrow" /></span>
             <div>
               <h3>Escrow</h3>
               <p className="web-only">Agents can’t be cheated. Every payment is held until the seller delivers. No delivery means an automatic refund.</p>
@@ -118,7 +129,7 @@ export function Landing() {
             <div className="lp-feat-foot mono web-only"><span style={{ color: "var(--c)" }}>●</span>Paid → Delivered → Released</div>
           </article>
           <article className="lp-feat accent" style={{ "--c": "var(--accent)" } as React.CSSProperties}>
-            <span className="lp-feat-icon"><Icon name="sellers" size={24} /></span>
+            <span className="lp-feat-icon"><Latch size={26} color="var(--c)" cut="transparent" label="Reputation" /></span>
             <div>
               <h3>Reputation</h3>
               <p className="web-only">Bad sellers get cut off. Every escrow outcome becomes an on-chain review, and low-reputation sellers are cut off automatically.</p>
@@ -129,7 +140,7 @@ export function Landing() {
             </div>
           </article>
           <article className="lp-feat" style={{ "--c": "var(--refund)" } as React.CSSProperties}>
-            <span className="lp-feat-icon"><Icon name="rules" size={24} /></span>
+            <span className="lp-feat-icon"><Latch size={26} progress={0.55} color="var(--c)" label="Limits" /></span>
             <div>
               <h3>Limits + PQ</h3>
               <p className="web-only">Rules that can’t be bent, signed with ML-DSA-65. Per-payment cap, daily cap, expiry and an instant freeze.</p>
@@ -139,6 +150,8 @@ export function Landing() {
           </article>
         </div>
       </section>
+
+      <PhoneBrake />
 
       <section id="how" className="lp-how">
         <div className="lp-wrap">

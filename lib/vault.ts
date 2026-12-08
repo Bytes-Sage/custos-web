@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { usePublicClient, useReadContracts, useWriteContract } from "wagmi";
+import { useQuery } from "@tanstack/react-query";
+import { usePublicClient, useReadContract, useReadContracts, useWriteContract } from "wagmi";
 import { useQueryClient } from "@tanstack/react-query";
 import { custosVaultAbi } from "./abi";
 import type { Address, Hex } from "viem";
@@ -38,6 +39,12 @@ export function useVaultState() {
   };
 }
 
+/** The vault's freeze-only guardian (the linked phone). Read on its own: older vaults have no guardian() and must not break the dashboard. */
+export function useGuardian() {
+  const q = useReadContract({ ...vault, functionName: "guardian", query: { refetchInterval: 8_000, retry: false } });
+  return { guardian: q.data as Address | undefined, supported: !q.isError, loading: q.isLoading };
+}
+
 export interface MandateArgs {
   params: { maxPerPayment: bigint; maxPerDay: bigint; expiry: bigint; minSellerScore: number; nonce: bigint };
   sellers: readonly Address[];
@@ -48,6 +55,7 @@ export interface MandateArgs {
 type OwnerCall =
   | { functionName: "freeze" | "unfreeze" | "revokeMandate" }
   | { functionName: "withdraw"; args: readonly [bigint] }
+  | { functionName: "setGuardian"; args: readonly [Address] }
   | { functionName: "setMandate"; args: readonly [MandateArgs["params"], readonly Address[], Hex, Hex] };
 
 /** Owner-only calls, signed in the injected wallet. The agent service never makes these. */
@@ -56,10 +64,13 @@ export function useVaultActions() {
   const client = usePublicClient({ chainId: CHAIN_ID });
   const queries = useQueryClient();
   const [pending, setPending] = useState<null | "wallet" | "chain">(null);
+  /** Plain reason the last call failed, cleared when the next one starts. */
+  const [error, setError] = useState<string | null>(null);
 
   /** Returns the transaction hash once it is mined, or undefined if it did not go through. */
-  async function run(call: OwnerCall, done: string): Promise<Hex | undefined> {
+  async function run(call: OwnerCall, done: string, quiet = false): Promise<Hex | undefined> {
     if (!client || pending) return;
+    setError(null);
     setPending("wallet");
     try {
       const hash = await write.mutateAsync({ ...vault, ...call } as Parameters<typeof write.mutateAsync>[0]);
@@ -67,13 +78,14 @@ export function useVaultActions() {
       const receipt = await client.waitForTransactionReceipt({ hash });
       if (receipt.status !== "success") throw new Error("The transaction was reverted.");
       await Promise.all(["readContracts", "readContract", "mandate"].map((key) => queries.invalidateQueries({ queryKey: [key] })));
-      toast("ok", done, "Saved on chain");
+      if (!quiet) toast("ok", done, "Saved on chain");
       return hash;
     } catch (e) {
       const message = (e as Error).message;
       const reason = /user rejected|denied/i.test(message)
         ? "You cancelled in your wallet. Nothing changed."
         : explainError(e)?.message ?? message.split("\n")[0];
+      setError(reason);
       toast("block", `${call.functionName}() didn’t go through`, reason);
     } finally {
       setPending(null);
@@ -82,10 +94,32 @@ export function useVaultActions() {
 
   return {
     pending,
-    freeze: () => run({ functionName: "freeze" }, "Vault frozen"),
-    unfreeze: () => run({ functionName: "unfreeze" }, "Vault unfrozen"),
+    error,
+    // The app shell shows a latch toast when `frozen` flips, so these stay quiet.
+    freeze: () => run({ functionName: "freeze" }, "Vault frozen", true),
+    unfreeze: () => run({ functionName: "unfreeze" }, "Vault unfrozen", true),
     withdraw: (amount: bigint) => run({ functionName: "withdraw", args: [amount] }, "Funds withdrawn"),
     revoke: () => run({ functionName: "revokeMandate" }, "Rules revoked"),
+    setGuardian: (g: Address) => run({ functionName: "setGuardian", args: [g] }, /^0x0+$/.test(g) ? "Phone unlinked" : "Phone linked as guardian"),
     setMandate: (m: MandateArgs) => run({ functionName: "setMandate", args: [m.params, m.sellers, m.publicKey, m.signature] }, "Rules saved"),
   };
+}
+
+/** Who set the current freeze: the latest FrozenSet(true, by) in recent blocks. Undefined when not frozen or not found. */
+export function useFrozenBy(frozen: boolean | undefined) {
+  const client = usePublicClient({ chainId: CHAIN_ID });
+  const q = useQuery({
+    queryKey: ["frozenBy", VAULT, frozen],
+    enabled: !!client && frozen === true,
+    staleTime: 30_000,
+    retry: false,
+    queryFn: async () => {
+      const latest = await client!.getBlockNumber();
+      const fromBlock = latest > BigInt(9_000) ? latest - BigInt(9_000) : BigInt(0);
+      const logs = await client!.getContractEvents({ ...vault, eventName: "FrozenSet", fromBlock, toBlock: latest });
+      const last = logs.at(-1);
+      return last && last.args.frozen ? (last.args.by as Address) : null;
+    },
+  });
+  return q.data ?? undefined;
 }
