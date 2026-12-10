@@ -6,7 +6,7 @@ The owner's dashboard for **Custos**, the trust layer for AI agent payments on t
 
 | | |
 |---|---|
-| Live demo | **LIVE_URL** <!-- replace with the Vercel URL --> |
+| Live demo | **https://custos-web-gilt.vercel.app** |
 | Contracts, agent, sellers, PQ tool | https://github.com/Bytes-Sage/custos-backend |
 | Mobile guardian app | https://github.com/Bytes-Sage/custos-mobile |
 | Network | QDay Aevum testnet, chain `44005` |
